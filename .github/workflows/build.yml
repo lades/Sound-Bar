@@ -22,7 +22,19 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
 
       - name: Compiler l'APK
-        run: ./gradlew assembleRelease --stacktrace
+        run: |
+          set -o pipefail
+          ./gradlew assembleRelease --stacktrace 2>&1 | tee build.log
+
+      # En cas d'échec, les erreurs du compilateur deviennent une annotation lisible
+      # depuis la page de l'exécution (et par l'API, sans se connecter).
+      - name: Résumer les erreurs
+        if: failure()
+        run: |
+          msg=$(grep -E "^e: |error:|What went wrong" -A2 build.log | sed 's#file:///home/runner/work/[^/]*/[^/]*/##' | head -60)
+          msg=${msg//'%'/'%25'}
+          msg=${msg//$'\n'/'%0A'}
+          echo "::error title=Compilation::${msg:-voir build.log}"
 
       - name: Renommer
         run: cp app/build/outputs/apk/release/app-release.apk SoundBar.apk
