@@ -34,6 +34,7 @@ import com.canett.soundbar.Engine
 import com.canett.soundbar.data.Store
 import com.canett.soundbar.radio.Country
 import com.canett.soundbar.radio.Station
+import com.canett.soundbar.t
 import java.text.Normalizer
 import java.util.UUID
 import kotlin.math.roundToInt
@@ -110,7 +111,7 @@ fun StationRow(
                 IconButton(onClick = onFavorite) {
                     Icon(
                         if (favorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-                        contentDescription = if (favorite) "Retirer des favoris" else "Ajouter aux favoris",
+                        contentDescription = if (favorite) t("station.removeFav") else t("station.addFav"),
                         tint = if (favorite) MaterialTheme.colorScheme.primary else LocalContentColor.current,
                     )
                 }
@@ -128,32 +129,32 @@ fun CountryDialog(current: String, onPick: (String) -> Unit, onDismiss: () -> Un
         try {
             countries = com.canett.soundbar.radio.RadioBrowser.countries()
         } catch (e: Exception) {
-            failed = e.message ?: "erreur"
+            failed = e.message ?: "?"
         }
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Fermer") } },
-        title = { Text("Pays") },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(t("common.close")) } },
+        title = { Text(t("country.title")) },
         text = {
             Column {
                 OutlinedTextField(
                     value = filter,
                     onValueChange = { filter = it },
                     singleLine = true,
-                    placeholder = { Text("Chercher un pays") },
+                    placeholder = { Text(t("country.search")) },
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Spacer(Modifier.height(8.dp))
                 val error = failed
                 when {
-                    error != null -> Text("Liste indisponible : $error")
+                    error != null -> Text(t("country.unavailable", "e" to error))
                     countries.isEmpty() -> CircularProgressIndicator(Modifier.padding(16.dp))
                     else -> {
                         val f = fold(filter)
                         val shown = countries.filter { f.isEmpty() || fold(it.name).contains(f) || it.code.equals(f, true) }
                         LazyColumn(Modifier.heightIn(max = 420.dp)) {
-                            item { CountryLine("🌍", "Monde entier", null, current.isBlank()) { onPick("") } }
+                            item { CountryLine("🌍", t("country.world"), null, current.isBlank()) { onPick("") } }
                             items(shown, key = { it.code }) { c ->
                                 CountryLine(flag(c.code), c.name, c.count, c.code == current) { onPick(c.code) }
                             }
@@ -195,26 +196,26 @@ fun AddStationDialog(onAdd: (Station) -> Unit, onDismiss: () -> Unit) {
     val valid = url.trim().startsWith("http://", true) || url.trim().startsWith("https://", true)
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Ajouter une radio") },
+        title = { Text(t("add.title")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
-                    label = { Text("Nom") },
+                    label = { Text(t("add.name")) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedTextField(
                     value = url,
                     onValueChange = { url = it },
-                    label = { Text("Adresse du flux") },
+                    label = { Text(t("add.url")) },
                     placeholder = { Text("https://…/flux.mp3") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Text(
-                    "MP3, AAC, HLS (.m3u8), ou une liste .pls / .m3u.",
+                    t("add.hint"),
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
@@ -224,12 +225,12 @@ fun AddStationDialog(onAdd: (Station) -> Unit, onDismiss: () -> Unit) {
                 enabled = valid,
                 onClick = {
                     val u = url.trim()
-                    val label = name.trim().ifBlank { android.net.Uri.parse(u).host ?: "Ma radio" }
+                    val label = name.trim().ifBlank { android.net.Uri.parse(u).host ?: t("add.defaultName") }
                     onAdd(Station(uuid = Station.MANUAL_PREFIX + UUID.randomUUID(), name = label, url = u))
                 },
-            ) { Text("Ajouter") }
+            ) { Text(t("add.add")) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Annuler") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(t("common.cancel")) } },
     )
 }
 
@@ -268,11 +269,11 @@ private fun modeIcon(mode: BarState.Mode): ImageVector = when (mode) {
 
 private fun statsLine(n: BarState.Now): String {
     val parts = ArrayList<String>()
-    parts += if (n.playing) "Sur la BusyBar" else "Préparation"
-    if (n.kbPerSec > 0) parts += "${n.kbPerSec} Ko/s"
-    if (n.latencyMs > 0) parts += "décalage ≈ ${(n.latencyMs + 500) / 1000} s"
-    if (n.gaps > 0) parts += "${n.gaps} blanc" + if (n.gaps > 1) "s" else ""
-    if (n.dropped > 0) parts += "${n.dropped} tranche" + (if (n.dropped > 1) "s" else "") + " sautée" + (if (n.dropped > 1) "s" else "")
+    parts += if (n.playing) t("now.onBar") else t("now.preparing")
+    if (n.kbPerSec > 0) parts += t("now.speed", "n" to n.kbPerSec)
+    if (n.latencyMs > 0) parts += t("now.delay", "n" to (n.latencyMs + 500) / 1000)
+    if (n.gaps > 0) parts += t("now.gaps", "n" to n.gaps)
+    if (n.dropped > 0) parts += t("now.dropped", "n" to n.dropped)
     return parts.joinToString(" · ")
 }
 
@@ -315,9 +316,9 @@ fun NowPlayingCard(store: Store) {
                     )
                 }
                 if (now.mode == BarState.Mode.FILES) {
-                    IconButton(onClick = { Engine.next(ctx) }) { Icon(Icons.Filled.SkipNext, contentDescription = "Morceau suivant") }
+                    IconButton(onClick = { Engine.next(ctx) }) { Icon(Icons.Filled.SkipNext, contentDescription = t("now.next")) }
                 }
-                IconButton(onClick = { Engine.stop(ctx) }) { Icon(Icons.Filled.Stop, contentDescription = "Arrêter") }
+                IconButton(onClick = { Engine.stop(ctx) }) { Icon(Icons.Filled.Stop, contentDescription = t("now.stop")) }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
@@ -337,7 +338,7 @@ fun NowPlayingCard(store: Store) {
                     valueRange = 0f..100f,
                     modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
                 )
-                Text("${volume.roundToInt()} %", style = MaterialTheme.typography.labelSmall, modifier = Modifier.width(40.dp))
+                Text("${volume.roundToInt()}%", style = MaterialTheme.typography.labelSmall, modifier = Modifier.width(40.dp))
             }
         }
     }

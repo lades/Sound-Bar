@@ -10,12 +10,35 @@ les annonces (« À table ! », précédé d'un ding-dong de gare de province).
 |---|---|
 | **Radios** | Recherche dans l'annuaire mondial libre [Radio Browser](https://www.radio-browser.info) (plus de 50 000 radios), par nom et par pays ; les plus écoutées d'abord. Touchez une radio : elle part sur la barre. |
 | **Favoris** | Le cœur d'une radio l'ajoute ici ; flèches pour l'ordre ; ajout d'une radio par l'adresse de son flux (MP3, AAC, HLS, listes .pls / .m3u). |
+| **Messages** | 22 messages animés à envoyer sur la barre, façon Barroque : poubelles, tri, à table, vaisselle, lessive, au lit, devoirs, silence (appel en cours), télétravail de X, X en déplacement (retour tel jour), anniversaire de X, on part dans 5 minutes, douche libre, sortir le chien, arroser les plantes, fermer les fenêtres, colis, café, je pense à toi, bravo X, pluie (le linge), message libre. Chacun a son animation de 16x16 LED, son petit air, la couleur de son texte et de son témoin lumineux ; durée au choix, de 15 secondes à « jusqu'à effacement ». |
 | **Micro** | **Annonce** : touché pour parler, touché pour diffuser (une minute au plus), ding-dong facultatif ; la radio en cours s'efface le temps du message puis reprend. **Direct** : le micro en continu, pour un interphone. |
 | **Musique** | Des morceaux ou tout un dossier du téléphone (aléatoire, en boucle, morceau suivant). **Tout le son du téléphone** (Android 10+) : Spotify, YouTube, podcasts… par la capture d'Android. |
 
 Le bandeau du bas montre ce qui joue, le débit vers la barre, le décalage, le volume
 de la barre (sans son petit bip) et le bouton d'arrêt. Le nom de la radio et le titre
 en cours défilent sur l'écran de la barre, au moment où le son y arrive.
+
+## Langues
+
+L'interface parle 20 langues : anglais, chinois (simplifié), hindi, espagnol, français, arabe,
+bengali, portugais, russe, ourdou, indonésien, allemand, japonais, marathi, télougou, turc,
+tamoul, vietnamien, coréen et italien. Celle du téléphone est choisie d'office, l'anglais sinon ;
+Réglages → Langue pour en changer. L'arabe et l'ourdou s'affichent de droite à gauche.
+
+Les polices de la barre ne dessinent que l'ASCII : les textes qui partent vers la barre perdent
+leurs accents (*ü* devient *ue* en allemand, *ı* devient *i* en turc), le russe est translittéré,
+et les langues sans alphabet latin envoient leurs messages en anglais.
+
+Une langue, c'est un fichier : `app/src/main/assets/i18n/<code>.json`. `python3 tools/check_i18n.py`
+vérifie qu'il ne manque ni clé ni paramètre.
+
+## Les animations
+
+Dessinées en code, LED par LED (`events/PixelArt.kt`), et envoyées à la barre au format natif
+`.anim` « bicycle1 » des firmwares 1.3 et suivants (en-tête, section `default`, images BGR888),
+écrit d'après `lib/anim_file/anim_file_format.h` et `scripts/seq2anim.py` du firmware. Sur un
+firmware plus ancien, la première image part en PNG. La planche de toutes les animations est
+publiée avec chaque APK : `releases/latest/download/animations.png`.
 
 ## Comment ça marche
 

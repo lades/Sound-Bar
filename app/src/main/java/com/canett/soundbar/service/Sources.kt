@@ -1,5 +1,6 @@
 package com.canett.soundbar.service
 
+import com.canett.soundbar.t
 import android.annotation.SuppressLint
 import android.media.AudioAttributes
 import android.media.AudioFormat
@@ -49,12 +50,12 @@ class MicSource(
                 max(min, Pcm.RATE),
             )
         } catch (e: Exception) {
-            onProblem("Micro indisponible")
+            onProblem(t("src.micUnavailable"))
             return
         }
         if (rec.state != AudioRecord.STATE_INITIALIZED) {
             rec.release()
-            onProblem("Micro indisponible (déjà utilisé ?)")
+            onProblem(t("src.micBusy"))
             return
         }
         val buf = ShortArray(Pcm.RATE / 20)
@@ -63,7 +64,7 @@ class MicSource(
             while (running) {
                 val n = rec.read(buf, 0, buf.size)
                 if (n < 0) {
-                    onProblem("Lecture du micro impossible ($n)")
+                    onProblem(t("src.micRead", "e" to n))
                     break
                 }
                 if (n > 0) {
@@ -72,7 +73,7 @@ class MicSource(
                 }
             }
         } catch (e: Exception) {
-            onProblem("Micro : ${e.message}")
+            onProblem(t("src.mic", "e" to e.message))
         } finally {
             try {
                 rec.stop()
@@ -146,7 +147,7 @@ class CaptureSource(
             rec = build(48000, AudioFormat.CHANNEL_IN_STEREO)
         }
         if (rec == null) {
-            onProblem("Capture du son impossible sur ce téléphone")
+            onProblem(t("src.captureImpossible"))
             return
         }
         converter.configure(rate, channels)
@@ -156,13 +157,13 @@ class CaptureSource(
             while (running) {
                 val n = rec.read(buf, 0, buf.size)
                 if (n < 0) {
-                    onProblem("Capture interrompue ($n)")
+                    onProblem(t("src.captureInterrupted", "e" to n))
                     break
                 }
                 if (n > 0) converter.feedShorts(buf, n)
             }
         } catch (e: Exception) {
-            onProblem("Capture : ${e.message}")
+            onProblem(t("src.capture", "e" to e.message))
         } finally {
             try {
                 rec.stop()

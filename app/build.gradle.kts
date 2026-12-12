@@ -12,8 +12,8 @@ android {
         applicationId = "com.canett.soundbar"
         minSdk = 26
         targetSdk = 35
-        versionCode = 3
-        versionName = "0.1.2"
+        versionCode = 4
+        versionName = "0.2.0"
     }
 
     // Clé fixe, versionnée exprès : chaque APK compilé par GitHub peut ainsi
@@ -56,6 +56,10 @@ android {
         checkReleaseBuilds = false
         abortOnError = false
     }
+
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+    }
 }
 
 dependencies {
@@ -75,4 +79,6 @@ dependencies {
     implementation("androidx.media3:media3-exoplayer-hls:1.5.1")
 
     implementation("io.coil-kt:coil-compose:2.7.0")
+
+    testImplementation("junit:junit:4.13.2")
 }

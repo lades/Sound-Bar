@@ -18,6 +18,8 @@ data class Settings(
     val micGain: Float = 3f,
     val country: String = "",
     val volume: Int = 50,
+    /** Vide : la langue du téléphone. */
+    val language: String = "",
 )
 
 /** Réglages et favoris, gardés dans les préférences de l'appli. */
@@ -45,6 +47,7 @@ class Store private constructor(context: Context) {
             .putFloat("micGain", s.micGain)
             .putString("country", s.country)
             .putInt("volume", s.volume)
+            .putString("language", s.language)
             .apply()
     }
 
@@ -62,12 +65,20 @@ class Store private constructor(context: Context) {
             micGain = prefs.getFloat("micGain", d.micGain),
             country = prefs.getString("country", null) ?: defaultCountry(),
             volume = prefs.getInt("volume", d.volume),
+            language = prefs.getString("language", d.language) ?: d.language,
         )
     }
 
     private fun defaultCountry(): String {
         val c = java.util.Locale.getDefault().country
         return if (c.length == 2) c.uppercase() else ""
+    }
+
+    /** Petites mémoires des messages (dernier prénom saisi, etc.). */
+    fun memory(key: String): String = prefs.getString("mem_$key", "") ?: ""
+
+    fun remember(key: String, value: String) {
+        prefs.edit().putString("mem_$key", value).apply()
     }
 
     fun isFavorite(uuid: String): Boolean = _favorites.value.any { it.uuid == uuid }

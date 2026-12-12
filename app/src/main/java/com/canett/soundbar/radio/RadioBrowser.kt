@@ -1,5 +1,7 @@
 package com.canett.soundbar.radio
 
+import com.canett.soundbar.I18n
+import com.canett.soundbar.t
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -39,7 +41,7 @@ object RadioBrowser {
             .distinctBy { it.uuid }
     }
 
-    /** Pays qui ont des radios, avec leur nom en français, triés. */
+    /** Pays qui ont des radios, avec leur nom dans la langue de l'appli, triés. */
     suspend fun countries(): List<Country> = withContext(Dispatchers.IO) {
         val arr = JSONArray(query("/json/countries?hidebroken=true"))
         val byCode = HashMap<String, Country>()
@@ -48,12 +50,12 @@ object RadioBrowser {
             val code = o.optString("iso_3166_1").trim().uppercase()
             val count = o.optInt("stationcount")
             if (code.length != 2 || count <= 0) continue
-            val french = Locale("", code).getDisplayCountry(Locale.FRENCH)
-            val name = if (french.isBlank() || french.equals(code, true)) o.optString("name") else french
+            val local = Locale("", code).getDisplayCountry(I18n.locale)
+            val name = if (local.isBlank() || local.equals(code, true)) o.optString("name") else local
             val old = byCode[code]
             byCode[code] = Country(code, name, count + (old?.count ?: 0))
         }
-        val collator = Collator.getInstance(Locale.FRENCH)
+        val collator = Collator.getInstance(I18n.locale)
         byCode.values.sortedWith { a, b -> collator.compare(a.name, b.name) }
     }
 
@@ -91,7 +93,7 @@ object RadioBrowser {
             }
         }
         servers = null
-        throw last ?: IOException("Aucun serveur de l'annuaire ne répond")
+        throw last ?: IOException(t("rb.noServer"))
     }
 
     private fun get(url: String): String {

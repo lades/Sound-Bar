@@ -24,6 +24,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.canett.soundbar.BarState
 import com.canett.soundbar.Engine
+import com.canett.soundbar.I18n
+import com.canett.soundbar.t
 import com.canett.soundbar.data.Store
 import com.canett.soundbar.radio.RadioBrowser
 import com.canett.soundbar.radio.Station
@@ -31,8 +33,8 @@ import kotlinx.coroutines.launch
 import java.util.Locale
 
 private fun countryLabel(code: String): String =
-    if (code.isBlank()) "🌍 Monde entier"
-    else flag(code) + " " + Locale("", code).getDisplayCountry(Locale.FRENCH).ifBlank { code }
+    if (code.isBlank()) "🌍 " + t("country.world")
+    else flag(code) + " " + Locale("", code).getDisplayCountry(I18n.locale).ifBlank { code }
 
 /** Recherche dans l'annuaire mondial Radio Browser. */
 @Composable
@@ -61,7 +63,7 @@ fun RadioScreen(store: Store) {
                 results = if (more) (results + page).distinctBy { it.uuid } else page
                 canMore = page.size >= RadioBrowser.PAGE
             } catch (e: Exception) {
-                error = "Annuaire injoignable : ${e.message ?: "erreur réseau"}"
+                error = t("radio.unreachable", "e" to (e.message ?: "?"))
             } finally {
                 loading = false
             }
@@ -76,14 +78,14 @@ fun RadioScreen(store: Store) {
             onValueChange = { query = it },
             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
             singleLine = true,
-            placeholder = { Text("Nom, ville, style…") },
+            placeholder = { Text(t("radio.search")) },
             leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
             trailingIcon = {
                 if (query.isNotEmpty()) {
                     IconButton(onClick = {
                         query = ""
                         search()
-                    }) { Icon(Icons.Filled.Clear, contentDescription = "Effacer") }
+                    }) { Icon(Icons.Filled.Clear, contentDescription = t("common.clear")) }
                 }
             },
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -100,7 +102,7 @@ fun RadioScreen(store: Store) {
             }
             Spacer(Modifier.weight(1f))
             Text(
-                if (query.isBlank()) "Les plus écoutées" else "${results.size} résultat" + if (results.size > 1) "s" else "",
+                if (query.isBlank()) t("radio.popular") else t("radio.results", "n" to results.size),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -127,11 +129,11 @@ fun RadioScreen(store: Store) {
                         onClick = { search(more = true) },
                         enabled = !loading,
                         modifier = Modifier.fillMaxWidth().padding(8.dp),
-                    ) { Text(if (loading) "Chargement…" else "Plus de résultats") }
+                    ) { Text(if (loading) t("radio.loading") else t("radio.more")) }
                 }
             }
             if (!loading && results.isEmpty() && error == null) {
-                item { Text("Aucune radio trouvée.", Modifier.padding(16.dp)) }
+                item { Text(t("radio.none"), Modifier.padding(16.dp)) }
             }
         }
     }
@@ -159,8 +161,7 @@ fun FavoritesScreen(store: Store) {
     Column(Modifier.fillMaxSize()) {
         if (favorites.isEmpty()) {
             Text(
-                "Aucune radio favorite pour l'instant. Touchez le cœur d'une radio dans l'onglet Radios, " +
-                    "ou ajoutez-en une par l'adresse de son flux.",
+                t("fav.empty"),
                 Modifier.padding(16.dp),
                 style = MaterialTheme.typography.bodyMedium,
             )
@@ -175,10 +176,10 @@ fun FavoritesScreen(store: Store) {
                     onFavorite = { store.toggleFavorite(st) },
                     extra = {
                         IconButton(onClick = { store.moveFavorite(i, -1) }, enabled = i > 0) {
-                            Icon(Icons.Filled.KeyboardArrowUp, contentDescription = "Monter")
+                            Icon(Icons.Filled.KeyboardArrowUp, contentDescription = t("fav.up"))
                         }
                         IconButton(onClick = { store.moveFavorite(i, 1) }, enabled = i < favorites.size - 1) {
-                            Icon(Icons.Filled.KeyboardArrowDown, contentDescription = "Descendre")
+                            Icon(Icons.Filled.KeyboardArrowDown, contentDescription = t("fav.down"))
                         }
                     },
                 )
@@ -190,7 +191,7 @@ fun FavoritesScreen(store: Store) {
         ) {
             Icon(Icons.Filled.Add, contentDescription = null)
             Spacer(Modifier.width(8.dp))
-            Text("Ajouter une radio par son adresse")
+            Text(t("fav.addByUrl"))
         }
     }
 

@@ -10,6 +10,9 @@ import androidx.documentfile.provider.DocumentFile
 import com.canett.soundbar.bar.BarClient
 import com.canett.soundbar.bar.Pcm
 import com.canett.soundbar.data.Store
+import com.canett.soundbar.events.AnimFile
+import com.canett.soundbar.events.EventDef
+import com.canett.soundbar.events.Jingles
 import com.canett.soundbar.radio.RadioBrowser
 import com.canett.soundbar.radio.Station
 import com.canett.soundbar.service.BarService
@@ -35,6 +38,11 @@ object Engine {
     private const val MESSAGE_FILE = "message.snd"
     @Volatile private var lastMessageMs = 0L
 
+    /** Version de l'API de la barre, demandée une fois (elle décide du format des animations). */
+    @Volatile private var apiVersion: String? = null
+    @Volatile private var apiHost = ""
+    @Volatile private var eventSlot = 0
+
     fun client(ctx: Context): BarClient? {
         val s = Store.get(ctx).settings.value
         return if (s.host.isBlank()) null else BarClient(s.host, s.token)
@@ -42,7 +50,7 @@ object Engine {
 
     private fun hostReady(ctx: Context): Boolean {
         if (Store.get(ctx).settings.value.host.isBlank()) {
-            BarState.say("Indiquez d'abord l'adresse de la BusyBar dans les réglages (roue en haut)")
+            BarState.say(t("eng.needHost"))
             return false
         }
         return true
@@ -52,7 +60,7 @@ object Engine {
         try {
             ContextCompat.startForegroundService(ctx, intent)
         } catch (e: Exception) {
-            BarState.say("Impossible de lancer la diffusion : ${e.message}")
+            BarState.say(t("eng.cantStart", "e" to e.message))
         }
     }
 
@@ -103,13 +111,19 @@ object Engine {
                 try {
                     c.stopAudio()
                 } catch (e: Exception) {
-                    BarState.say(e.message ?: "Arrêt impossible")
+                    BarState.say(e.message ?: t("eng.failed"))
                 }
             }
         }
     }
 
-    /** Diffuse un message vocal ; la radio en cours s'efface le temps du message. */
+    /** Joue un son sur la barre ; la radio en cours s'efface le temps qu'il passe. */
+    private fun playOver(c: BarClient, file: String, app: String, ms: Long, leadMs: Int) {
+        BarState.streamer?.hold(ms + 1500 + leadMs)
+        c.play(file, app)
+    }
+
+    /** Diffuse un message vocal enregistré. */
     fun sendMessage(ctx: Context, recorded: ShortArray) {
         val c = client(ctx) ?: run {
             hostReady(ctx)
@@ -120,15 +134,14 @@ object Engine {
             val voice = Pcm.normalize(Pcm.trim(recorded, 80, 180))
             val full = if (s.chime) Pcm.concat(Pcm.chime(), voice, Pcm.silence(300)) else Pcm.concat(voice, Pcm.silence(300))
             val ms = Pcm.durationMs(full.size)
-            BarState.say("Envoi du message (${(ms + 500) / 1000} s)…")
+            BarState.say(t("eng.msgSending", "n" to (ms + 500) / 1000))
             try {
                 c.upload(MESSAGE_FILE, Pcm.toBytes(full))
-                BarState.streamer?.hold(ms + 1500 + s.leadMs)
-                c.play(MESSAGE_FILE)
+                playOver(c, MESSAGE_FILE, BarClient.APP, ms, s.leadMs)
                 lastMessageMs = ms
-                BarState.say("Message diffusé")
+                BarState.say(t("eng.msgSent"))
             } catch (e: Exception) {
-                BarState.say("Message non envoyé : ${e.message}")
+                BarState.say(t("eng.msgFailed", "e" to e.message))
             }
         }
     }
@@ -139,17 +152,62 @@ object Engine {
             return
         }
         if (lastMessageMs <= 0) {
-            BarState.say("Aucun message depuis l'ouverture de l'appli")
+            BarState.say(t("eng.noMessage"))
             return
         }
         val lead = Store.get(ctx).settings.value.leadMs
         io.launch {
             try {
-                BarState.streamer?.hold(lastMessageMs + 1500 + lead)
-                c.play(MESSAGE_FILE)
+                playOver(c, MESSAGE_FILE, BarClient.APP, lastMessageMs, lead)
             } catch (e: Exception) {
-                BarState.say("Rediffusion impossible : ${e.message}")
+                BarState.say(t("eng.replayFailed", "e" to e.message))
             }
+        }
+    }
+
+    /**
+     * Envoie un message animé : l'icône (animation, ou image fixe sur un firmware trop ancien),
+     * le texte défilant, le témoin lumineux et, si [sound], le petit air.
+     */
+    suspend fun sendEvent(ctx: Context, event: EventDef, text: String, seconds: Int, sound: Boolean): String =
+        withContext(Dispatchers.IO) {
+            val c = client(ctx) ?: return@withContext t("eng.enterHost")
+            val s = Store.get(ctx).settings.value
+            try {
+                if (apiVersion == null || apiHost != c.base) {
+                    apiVersion = try {
+                        c.version()
+                    } catch (e: Exception) {
+                        ""
+                    }
+                    apiHost = c.base
+                }
+                val animated = AnimFile.supportsAnimations(apiVersion ?: "")
+                // Deux noms en alternance : on n'écrase pas le fichier encore affiché.
+                eventSlot = 1 - eventSlot
+                val file = if (animated) "ev$eventSlot.anim" else "ev$eventSlot.png"
+                val bytes = if (animated) AnimFile.encode(event.anim) else AnimFile.png(event.anim)
+                c.upload(file, bytes, BarClient.EVENTS_APP)
+                c.showEvent(file, animated, text, event.color, event.color, seconds)
+                val jingle = event.jingle
+                if (sound && jingle != null) {
+                    val pcm = Jingles.render(jingle)
+                    c.upload("ev.snd", Pcm.toBytes(pcm), BarClient.EVENTS_APP)
+                    playOver(c, "ev.snd", BarClient.EVENTS_APP, Pcm.durationMs(pcm.size), s.leadMs)
+                }
+                t("ev.sent", "label" to event.label)
+            } catch (e: Exception) {
+                t("ev.failed", "e" to e.message)
+            }
+        }
+
+    suspend fun clearEvents(ctx: Context): String = withContext(Dispatchers.IO) {
+        val c = client(ctx) ?: return@withContext t("eng.enterHost")
+        try {
+            c.clearDisplay(BarClient.EVENTS_APP)
+            t("ev.cleared")
+        } catch (e: Exception) {
+            t("ev.failed", "e" to e.message)
         }
     }
 
@@ -159,39 +217,32 @@ object Engine {
             try {
                 c.setVolume(percent)
             } catch (e: Exception) {
-                BarState.say("Volume : ${e.message}")
+                BarState.say(t("eng.volume", "e" to e.message))
             }
         }
     }
 
     suspend fun readVolume(ctx: Context): Int? = withContext(Dispatchers.IO) { client(ctx)?.volume() }
 
-    /** Vérifie que la barre répond et que le code d'accès est bon. */
+    /** Vérifie que la barre répond et que le mot de passe est bon. */
     suspend fun test(ctx: Context): String = withContext(Dispatchers.IO) {
-        val c = client(ctx) ?: return@withContext "Indiquez l'adresse de la BusyBar."
+        val c = client(ctx) ?: return@withContext t("eng.enterHost")
         try {
             val v = c.version()
+            apiVersion = v
+            apiHost = c.base
             val vol = c.volume()
-            "Connectée à ${c.base}. API $v" + (vol?.let { ", volume $it %" } ?: "") + "."
+            val animations = if (AnimFile.supportsAnimations(v)) t("eng.animOk") else t("eng.animNo")
+            t("eng.connected", "host" to c.base, "v" to v) +
+                (vol?.let { " " + t("eng.connectedVolume", "n" to it) } ?: "") + " " + animations
         } catch (e: Exception) {
-            e.message ?: "Échec"
-        }
-    }
-
-    /** Écrit « Sound Bar » sur la barre pendant 8 secondes et dit ce qu'elle a répondu. */
-    suspend fun testDisplay(ctx: Context): String = withContext(Dispatchers.IO) {
-        val c = client(ctx) ?: return@withContext "Indiquez l'adresse de la BusyBar."
-        try {
-            c.showText("Sound Bar", 8)
-            "La barre a accepté l'affichage : « Sound Bar » doit y apparaître 8 secondes."
-        } catch (e: Exception) {
-            "La barre refuse l'affichage : ${e.message}"
+            e.message ?: t("eng.failed")
         }
     }
 
     /** Mesure le débit d'envoi vers la barre et son temps de réponse. */
     suspend fun measure(ctx: Context): String = withContext(Dispatchers.IO) {
-        val c = client(ctx) ?: return@withContext "Indiquez l'adresse de la BusyBar."
+        val c = client(ctx) ?: return@withContext t("eng.enterHost")
         try {
             val bytes = ByteArray(Pcm.BYTES_PER_SECOND * 3)
             val t0 = SystemClock.elapsedRealtime()
@@ -208,15 +259,25 @@ object Engine {
             }
             val need = Pcm.BYTES_PER_SECOND / 1000
             val verdict = when {
-                kb >= need * 2.5 -> "large marge"
-                kb >= need * 1.4 -> "ça devrait passer"
-                kb >= need -> "tout juste : allongez les tranches"
-                else -> "trop lent pour du son continu : rapprochez la barre de la box"
+                kb >= need * 2.5 -> t("eng.verdict1")
+                kb >= need * 1.4 -> t("eng.verdict2")
+                kb >= need -> t("eng.verdict3")
+                else -> t("eng.verdict4")
             }
-            "Débit vers la barre : $kb Ko/s (il en faut $need) : $verdict. " +
-                "Réponse à l'ordre de lecture : $rt ms (une anticipation proche de cette valeur est un bon départ)."
+            t("eng.measure", "kb" to kb, "need" to need, "verdict" to verdict, "rt" to rt)
         } catch (e: Exception) {
-            e.message ?: "Échec"
+            e.message ?: t("eng.failed")
+        }
+    }
+
+    /** Écrit « Sound Bar » sur la barre pendant 8 secondes et dit ce qu'elle a répondu. */
+    suspend fun testDisplay(ctx: Context): String = withContext(Dispatchers.IO) {
+        val c = client(ctx) ?: return@withContext t("eng.enterHost")
+        try {
+            c.showText("Sound Bar", 8)
+            t("eng.displayOk")
+        } catch (e: Exception) {
+            t("eng.displayRefused", "e" to e.message)
         }
     }
 }
@@ -228,7 +289,7 @@ object Tracks {
     suspend fun fromUris(ctx: Context, uris: List<Uri>): List<Track> = withContext(Dispatchers.IO) {
         uris.map { uri ->
             persist(ctx, uri)
-            val name = DocumentFile.fromSingleUri(ctx, uri)?.name ?: uri.lastPathSegment ?: "morceau"
+            val name = DocumentFile.fromSingleUri(ctx, uri)?.name ?: uri.lastPathSegment ?: "?"
             Track(uri, name.substringBeforeLast('.'))
         }
     }

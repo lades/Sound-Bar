@@ -42,6 +42,7 @@ import com.canett.soundbar.Tracks
 import com.canett.soundbar.bar.Pcm
 import com.canett.soundbar.data.Store
 import com.canett.soundbar.service.PttRecorder
+import com.canett.soundbar.t
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -57,7 +58,7 @@ private fun rememberMicGate(): (() -> Unit) -> Unit {
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         val action = pending
         pending = null
-        if (granted) action?.invoke() else BarState.say("Sans accès au micro, Sound Bar reste muet.")
+        if (granted) action?.invoke() else BarState.say(t("mic.denied"))
     }
     return { action ->
         if (hasMic(ctx)) {
@@ -86,7 +87,7 @@ fun MicScreen(store: Store) {
         recording = false
         val pcm = recorder.stop()
         if (pcm.size < Pcm.RATE / 2) {
-            BarState.say("Un peu court pour une annonce.")
+            BarState.say(t("mic.tooShort"))
         } else {
             Engine.sendMessage(ctx, pcm)
         }
@@ -112,10 +113,9 @@ fun MicScreen(store: Store) {
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text("Annonce", style = MaterialTheme.typography.titleMedium, modifier = Modifier.fillMaxWidth())
+        Text(t("mic.announce"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.fillMaxWidth())
         Text(
-            "Touchez pour parler, touchez encore pour diffuser sur la barre (une minute au plus). " +
-                "La radio en cours s'efface le temps du message.",
+            t("mic.announceHelp"),
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.fillMaxWidth(),
         )
@@ -140,7 +140,7 @@ fun MicScreen(store: Store) {
                             if (recorder.start()) {
                                 recording = true
                             } else {
-                                BarState.say("Micro indisponible")
+                                BarState.say(t("src.micUnavailable"))
                             }
                         }
                     }
@@ -156,7 +156,7 @@ fun MicScreen(store: Store) {
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    if (recording) "Diffuser · $seconds s" else "Parler",
+                    if (recording) t("mic.broadcast", "n" to seconds) else t("mic.talk"),
                     color = onCircle,
                     style = MaterialTheme.typography.titleMedium,
                 )
@@ -168,29 +168,28 @@ fun MicScreen(store: Store) {
             TextButton(onClick = {
                 recorder.cancel()
                 recording = false
-            }) { Text("Annuler") }
+            }) { Text(t("common.cancel")) }
         }
         if (liveMic) {
             Text(
-                "Le micro sert déjà au direct.",
+                t("mic.inUse"),
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(top = 8.dp),
             )
         }
         Spacer(Modifier.height(12.dp))
-        SwitchRow("Ding-dong avant le message", settings.chime) { v -> store.updateSettings { it.copy(chime = v) } }
+        SwitchRow(t("mic.chime"), settings.chime) { v -> store.updateSettings { it.copy(chime = v) } }
         OutlinedButton(onClick = { Engine.replayMessage(ctx) }, modifier = Modifier.fillMaxWidth()) {
             Icon(Icons.Filled.Replay, contentDescription = null)
             Spacer(Modifier.width(8.dp))
-            Text("Rediffuser le dernier message")
+            Text(t("mic.replay"))
         }
 
         HorizontalDivider(Modifier.padding(vertical = 20.dp))
 
-        Text("Micro en direct", style = MaterialTheme.typography.titleMedium, modifier = Modifier.fillMaxWidth())
+        Text(t("mic.live"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.fillMaxWidth())
         Text(
-            "Le micro part en continu vers la barre, avec quelques secondes de décalage. " +
-                "Bien pour un interphone, moins pour un karaoké.",
+            t("mic.liveHelp"),
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.fillMaxWidth(),
         )
@@ -202,18 +201,18 @@ fun MicScreen(store: Store) {
         ) {
             Icon(if (liveMic) Icons.Filled.Stop else Icons.Filled.Mic, contentDescription = null)
             Spacer(Modifier.width(8.dp))
-            Text(if (liveMic) "Arrêter le direct" else "Lancer le direct")
+            Text(if (liveMic) t("mic.liveStop") else t("mic.liveStart"))
         }
         Spacer(Modifier.height(8.dp))
         LabeledSlider(
-            "Gain du micro en direct",
+            t("mic.gain"),
             "×${settings.micGain.roundToInt()}",
             settings.micGain,
             1f..8f,
             steps = 6,
         ) { v -> store.updateSettings { it.copy(micGain = v.roundToInt().toFloat()) } }
         Text(
-            "Le gain s'applique au prochain lancement du direct.",
+            t("mic.gainHelp"),
             style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.fillMaxWidth(),
         )
@@ -248,7 +247,7 @@ fun MusicScreen(store: Store) {
                 tracks = Tracks.fromTree(ctx, uri)
                 Engine.pendingFiles = tracks
                 scanning = false
-                if (tracks.isEmpty()) BarState.say("Aucun fichier audio dans ce dossier")
+                if (tracks.isEmpty()) BarState.say(t("music.emptyFolder"))
             }
         }
     }
@@ -257,14 +256,14 @@ fun MusicScreen(store: Store) {
         if (result.resultCode == Activity.RESULT_OK && data != null) {
             Engine.startCapture(ctx, result.resultCode, data)
         } else {
-            BarState.say("Capture annulée")
+            BarState.say(t("music.captureCancelled"))
         }
     }
 
     Column(Modifier.fillMaxSize().padding(16.dp)) {
-        Text("Musique du téléphone", style = MaterialTheme.typography.titleMedium)
+        Text(t("music.title"), style = MaterialTheme.typography.titleMedium)
         Text(
-            "MP3, AAC, FLAC, Ogg… Les titres s'affichent sur la barre au moment où ils y passent.",
+            t("music.help"),
             style = MaterialTheme.typography.bodyMedium,
         )
         Spacer(Modifier.height(10.dp))
@@ -272,29 +271,29 @@ fun MusicScreen(store: Store) {
             OutlinedButton(onClick = { pickFiles.launch(arrayOf("audio/*")) }, modifier = Modifier.weight(1f)) {
                 Icon(Icons.Filled.MusicNote, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
-                Text("Des morceaux")
+                Text(t("music.tracks"))
             }
             OutlinedButton(onClick = { pickFolder.launch(null) }, modifier = Modifier.weight(1f)) {
                 Icon(Icons.Filled.Folder, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
-                Text("Un dossier")
+                Text(t("music.folder"))
             }
         }
         if (scanning) {
             LinearProgressIndicator(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp))
-            Text("Lecture du dossier…", style = MaterialTheme.typography.bodySmall)
+            Text(t("music.scanning"), style = MaterialTheme.typography.bodySmall)
         }
         if (tracks.isNotEmpty()) {
             Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    "${tracks.size} morceau" + if (tracks.size > 1) "x" else "",
+                    t("music.count", "n" to tracks.size),
                     style = MaterialTheme.typography.labelLarge,
                     modifier = Modifier.weight(1f),
                 )
-                Text("Aléatoire", style = MaterialTheme.typography.labelMedium)
+                Text(t("music.shuffle"), style = MaterialTheme.typography.labelMedium)
                 Switch(checked = shuffle, onCheckedChange = { shuffle = it }, modifier = Modifier.padding(horizontal = 6.dp))
-                Text("En boucle", style = MaterialTheme.typography.labelMedium)
+                Text(t("music.repeat"), style = MaterialTheme.typography.labelMedium)
                 Switch(checked = repeat, onCheckedChange = { repeat = it }, modifier = Modifier.padding(start = 6.dp))
             }
             Button(
@@ -303,12 +302,12 @@ fun MusicScreen(store: Store) {
             ) {
                 Icon(Icons.Filled.PlayArrow, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
-                Text("Lire sur la BusyBar")
+                Text(t("music.play"))
             }
             LazyColumn(Modifier.weight(1f)) {
-                itemsIndexed(tracks) { i, t ->
+                itemsIndexed(tracks) { i, track ->
                     Text(
-                        "${i + 1}. ${t.name}",
+                        "${i + 1}. ${track.name}",
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         style = MaterialTheme.typography.bodyMedium,
@@ -322,12 +321,10 @@ fun MusicScreen(store: Store) {
 
         HorizontalDivider(Modifier.padding(vertical = 12.dp))
 
-        Text("Tout le son du téléphone", style = MaterialTheme.typography.titleMedium)
+        Text(t("music.capture"), style = MaterialTheme.typography.titleMedium)
         if (Build.VERSION.SDK_INT >= 29) {
             Text(
-                "Spotify, YouTube, podcasts… : ce que joue le téléphone part vers la barre. " +
-                    "Android demande l'autorisation à chaque fois (choisissez l'écran entier) ; " +
-                    "certaines applis interdisent la capture.",
+                t("music.captureHelp"),
                 style = MaterialTheme.typography.bodyMedium,
             )
             Spacer(Modifier.height(8.dp))
@@ -351,10 +348,10 @@ fun MusicScreen(store: Store) {
             ) {
                 Icon(if (capturing) Icons.Filled.Stop else Icons.Filled.PhoneAndroid, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
-                Text(if (capturing) "Arrêter la capture" else "Diffuser le son du téléphone")
+                Text(if (capturing) t("music.captureStop") else t("music.captureStart"))
             }
         } else {
-            Text("Il faut Android 10 ou plus récent.", style = MaterialTheme.typography.bodyMedium)
+            Text(t("music.needAndroid10"), style = MaterialTheme.typography.bodyMedium)
         }
     }
 }

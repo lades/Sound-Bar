@@ -1,5 +1,6 @@
 package com.canett.soundbar.bar
 
+import com.canett.soundbar.t
 import android.os.SystemClock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -124,7 +125,7 @@ class BarStreamer(
                 } catch (e: Exception) {
                     slots.release()
                     failures++
-                    if (!stopped) listener.onError(e.message ?: "Envoi impossible")
+                    if (!stopped) listener.onError(e.message ?: t("st.sendFailed"))
                     if (failures >= 3) delay(2000)
                     continue
                 }
@@ -139,7 +140,7 @@ class BarStreamer(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            if (!stopped) listener.onError("Envoi arrêté : ${e.message}")
+            if (!stopped) listener.onError(t("st.sendStopped", "e" to e.message))
         }
     }
 
@@ -195,7 +196,7 @@ class BarStreamer(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            if (!stopped) listener.onError("Lecture arrêtée : ${e.message}")
+            if (!stopped) listener.onError(t("st.playStopped", "e" to e.message))
         }
     }
 
@@ -203,7 +204,7 @@ class BarStreamer(
         try {
             client.play(file)
         } catch (e: Exception) {
-            if (!stopped) listener.onError(e.message ?: "Lecture refusée par la barre")
+            if (!stopped) listener.onError(e.message ?: t("st.playRefused"))
         }
     }
 

@@ -1,20 +1,28 @@
 package com.canett.soundbar.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.canett.soundbar.BuildConfig
 import com.canett.soundbar.Engine
+import com.canett.soundbar.I18n
 import com.canett.soundbar.data.Store
+import com.canett.soundbar.t
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -28,6 +36,7 @@ fun SettingsScreen(store: Store, onClose: () -> Unit) {
     var token by remember { mutableStateOf(s.token) }
     var result by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
+    var languageDialog by remember { mutableStateOf(false) }
 
     fun launchTask(task: suspend () -> String) {
         scope.launch {
@@ -41,10 +50,10 @@ fun SettingsScreen(store: Store, onClose: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Réglages") },
+                title = { Text(t("common.settings")) },
                 navigationIcon = {
                     IconButton(onClick = onClose) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Retour")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = t("common.back"))
                     }
                 },
             )
@@ -58,6 +67,14 @@ fun SettingsScreen(store: Store, onClose: () -> Unit) {
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            // La langue en premier : c'est par là qu'on commence quand on ne lit pas celle de l'écran.
+            OutlinedButton(onClick = { languageDialog = true }, modifier = Modifier.fillMaxWidth()) {
+                Icon(Icons.Filled.Translate, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                val current = I18n.languages.firstOrNull { it.code == s.language }?.name ?: t("set.languageAuto")
+                Text(t("set.language") + " : " + current)
+            }
+
             Text("BusyBar", style = MaterialTheme.typography.titleMedium)
             OutlinedTextField(
                 value = host,
@@ -65,7 +82,7 @@ fun SettingsScreen(store: Store, onClose: () -> Unit) {
                     host = v
                     store.updateSettings { it.copy(host = v.trim()) }
                 },
-                label = { Text("Adresse IP de la BusyBar") },
+                label = { Text(t("set.host")) },
                 placeholder = { Text("192.168.1.50") },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
@@ -77,88 +94,116 @@ fun SettingsScreen(store: Store, onClose: () -> Unit) {
                     token = v
                     store.updateSettings { it.copy(token = v.trim()) }
                 },
-                label = { Text("Mot de passe de l'API en Wi-Fi") },
+                label = { Text(t("set.password")) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
-            Text(
-                "Sur la BusyBar : Wi-Fi configuré, adresse IP fixe si possible (bail réservé sur la box), " +
-                    "et accès à l'API HTTP en Wi-Fi activé. Son interface web, http://adresse-de-la-barre, permet tout cela.",
-                style = MaterialTheme.typography.bodySmall,
-            )
+            Text(t("set.barHelp"), style = MaterialTheme.typography.bodySmall)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = { launchTask { Engine.test(ctx) } }, enabled = !busy && host.isNotBlank()) {
-                    Text("Tester")
+                    Text(t("set.test"))
                 }
                 OutlinedButton(onClick = { launchTask { Engine.measure(ctx) } }, enabled = !busy && host.isNotBlank()) {
-                    Text("Mesurer le débit")
+                    Text(t("set.measure"))
                 }
             }
             OutlinedButton(onClick = { launchTask { Engine.testDisplay(ctx) } }, enabled = !busy && host.isNotBlank()) {
-                Text("Tester l'affichage")
+                Text(t("set.testDisplay"))
             }
             if (busy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
             result?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
 
             HorizontalDivider()
-            Text("Son", style = MaterialTheme.typography.titleMedium)
-            Text(
-                "La barre ne lit que des fichiers : le son part en tranches, chacune envoyée pendant que la précédente joue. " +
-                    "Ces réglages valent pour la prochaine lecture.",
-                style = MaterialTheme.typography.bodySmall,
-            )
+            Text(t("set.sound"), style = MaterialTheme.typography.titleMedium)
+            Text(t("set.soundHelp"), style = MaterialTheme.typography.bodySmall)
             LabeledSlider(
-                "Longueur des tranches",
+                t("set.chunk"),
                 "${s.chunkSeconds} s",
                 s.chunkSeconds.toFloat(),
                 2f..15f,
                 steps = 12,
             ) { v -> store.updateSettings { it.copy(chunkSeconds = v.roundToInt()) } }
-            Text("Plus long : moins de risques de blanc, mais plus de décalage.", style = MaterialTheme.typography.bodySmall)
+            Text(t("set.chunkHelp"), style = MaterialTheme.typography.bodySmall)
             LabeledSlider(
-                "Marge au démarrage",
-                "%.1f s".format(s.prebufferMs / 1000f),
+                t("set.prebuffer"),
+                String.format(I18n.locale, "%.1f s", s.prebufferMs / 1000f),
                 s.prebufferMs.toFloat(),
                 0f..4000f,
                 steps = 7,
             ) { v -> store.updateSettings { it.copy(prebufferMs = (v / 500f).roundToInt() * 500) } }
-            Text("Réserve contre les hoquets du Wi-Fi.", style = MaterialTheme.typography.bodySmall)
+            Text(t("set.prebufferHelp"), style = MaterialTheme.typography.bodySmall)
             LabeledSlider(
-                "Anticipation entre deux tranches",
+                t("set.lead"),
                 "${s.leadMs} ms",
                 s.leadMs.toFloat(),
                 0f..400f,
                 steps = 19,
             ) { v -> store.updateSettings { it.copy(leadMs = (v / 20f).roundToInt() * 20) } }
-            Text(
-                "Un petit blanc entre deux tranches : augmentez. La fin de chaque tranche est mangée : baissez.",
-                style = MaterialTheme.typography.bodySmall,
-            )
-            SwitchRow("Afficher la radio et le titre sur la barre", s.showTitles) { v ->
+            Text(t("set.leadHelp"), style = MaterialTheme.typography.bodySmall)
+            SwitchRow(t("set.titles"), s.showTitles) { v ->
                 store.updateSettings { it.copy(showTitles = v) }
             }
-            Text(
-                "Le nom de la radio, puis « radio - titre » quand la radio envoie ses titres (toutes ne le font pas). " +
-                    "Coupé par défaut : en Wi-Fi, le firmware 1.2.4 peut bloquer toute l'API au deuxième affichage " +
-                    "(il faut alors débrancher la barre). « Tester l'affichage » dit ce que répond la barre.",
-                style = MaterialTheme.typography.bodySmall,
-            )
-            SwitchRow("Écouter aussi sur le téléphone", s.listenOnPhone) { v ->
+            Text(t("set.titlesHelp"), style = MaterialTheme.typography.bodySmall)
+            SwitchRow(t("set.phone"), s.listenOnPhone) { v ->
                 store.updateSettings { it.copy(listenOnPhone = v) }
             }
-            Text(
-                "Le téléphone joue alors en avance sur la barre, d'à peu près une tranche.",
-                style = MaterialTheme.typography.bodySmall,
-            )
+            Text(t("set.phoneHelp"), style = MaterialTheme.typography.bodySmall)
 
             HorizontalDivider()
-            Text("À propos", style = MaterialTheme.typography.titleMedium)
-            Text(
-                "Sound Bar ${BuildConfig.VERSION_NAME}. Annuaire des radios : Radio Browser (radio-browser.info), " +
-                    "libre et collaboratif. Rien n'est collecté : l'appli ne parle qu'à l'annuaire, aux radios et à votre BusyBar.",
-                style = MaterialTheme.typography.bodySmall,
-            )
+            Text(t("set.about"), style = MaterialTheme.typography.titleMedium)
+            Text(t("set.aboutText", "v" to BuildConfig.VERSION_NAME), style = MaterialTheme.typography.bodySmall)
             Spacer(Modifier.height(24.dp))
         }
+    }
+
+    if (languageDialog) {
+        LanguageDialog(
+            current = s.language,
+            onPick = { code ->
+                store.updateSettings { it.copy(language = code) }
+                I18n.apply(code)
+                languageDialog = false
+            },
+            onDismiss = { languageDialog = false },
+        )
+    }
+}
+
+@Composable
+private fun LanguageDialog(current: String, onPick: (String) -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = { TextButton(onClick = onDismiss) { Text(t("common.close")) } },
+        title = { Text(t("set.language")) },
+        text = {
+            LazyColumn(Modifier.heightIn(max = 460.dp)) {
+                item {
+                    val auto = I18n.languages.firstOrNull { it.code == I18n.systemLanguage() }?.name ?: "English"
+                    LanguageLine(t("set.languageAuto") + " (" + auto + ")", current.isBlank()) { onPick("") }
+                }
+                items(I18n.languages, key = { it.code }) { lang ->
+                    LanguageLine(lang.name, lang.code == current) { onPick(lang.code) }
+                }
+            }
+        },
+    )
+}
+
+@Composable
+private fun LanguageLine(name: String, selected: Boolean, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(vertical = 12.dp, horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RadioButton(selected = selected, onClick = onClick)
+        Spacer(Modifier.width(8.dp))
+        Text(
+            name,
+            fontWeight = if (selected) FontWeight.Bold else null,
+            color = if (selected) MaterialTheme.colorScheme.primary else LocalContentColor.current,
+        )
     }
 }

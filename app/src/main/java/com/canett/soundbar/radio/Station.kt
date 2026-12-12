@@ -63,7 +63,7 @@ data class Station(
             if (url.isBlank() || uuid.isBlank()) return null
             return Station(
                 uuid = uuid,
-                name = o.optString("name").trim().ifBlank { "Sans nom" },
+                name = o.optString("name").trim().ifBlank { "?" },
                 url = url,
                 favicon = o.optString("favicon").trim(),
                 country = o.optString("country").trim(),

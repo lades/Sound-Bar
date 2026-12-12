@@ -13,6 +13,7 @@
 
     <!-- La BusyBar parle en HTTP simple sur le réseau local, comme beaucoup de radios. -->
     <application
+        android:name=".SoundBarApp"
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"

@@ -26,6 +26,7 @@ import com.canett.soundbar.BarState
 import com.canett.soundbar.BarState.Mode
 import com.canett.soundbar.BarState.Now
 import com.canett.soundbar.Engine
+import com.canett.soundbar.I18n
 import com.canett.soundbar.MainActivity
 import com.canett.soundbar.R
 import com.canett.soundbar.bar.BarClient
@@ -34,6 +35,7 @@ import com.canett.soundbar.data.Settings
 import com.canett.soundbar.data.Store
 import com.canett.soundbar.radio.Playlists
 import com.canett.soundbar.radio.Station
+import com.canett.soundbar.t
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -86,7 +88,7 @@ class BarService : Service() {
         super.onCreate()
         val nm = getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL, "Diffusion vers la BusyBar", NotificationManager.IMPORTANCE_LOW),
+            NotificationChannel(CHANNEL, t("svc.channel"), NotificationManager.IMPORTANCE_LOW),
         )
     }
 
@@ -122,14 +124,14 @@ class BarService : Service() {
             else -> ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
         }
         val started = try {
-            ServiceCompat.startForeground(this, NOTIFICATION_ID, notification("Sound Bar", "Préparation…", false), type)
+            ServiceCompat.startForeground(this, NOTIFICATION_ID, notification("Sound Bar", t("svc.preparing"), false), type)
             true
         } catch (e: Exception) {
             Log.w(TAG, "startForeground", e)
             // Android exige un startForeground : on le fait avec le type le plus simple, puis on s'arrête.
             try {
                 ServiceCompat.startForeground(
-                    this, NOTIFICATION_ID, notification("Sound Bar", "Arrêt", false),
+                    this, NOTIFICATION_ID, notification("Sound Bar", t("svc.stopping"), false),
                     ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK,
                 )
             } catch (e2: Exception) {
@@ -138,7 +140,7 @@ class BarService : Service() {
             false
         }
         if (!started) {
-            BarState.say("Android refuse de lancer la diffusion (autorisation manquante ?)")
+            BarState.say(t("svc.refused"))
             shutdown(stopBar = false)
             return
         }
@@ -146,7 +148,7 @@ class BarService : Service() {
         stopSource()
         val settings = Store.get(this).settings.value
         if (settings.host.isBlank()) {
-            BarState.say("Indiquez d'abord l'adresse de la BusyBar dans les réglages")
+            BarState.say(t("eng.needHost"))
             shutdown(stopBar = false)
             return
         }
@@ -167,10 +169,10 @@ class BarService : Service() {
             Mode.RADIO -> startRadio(intent, st, settings, mySession)
             Mode.FILES -> startFiles(intent, st, settings, mySession)
             Mode.MIC -> {
-                BarState.set(Now(mode = Mode.MIC, title = "Micro en direct", status = "Préparation…"))
-                updateNotification("Micro en direct", "Vers la BusyBar")
+                BarState.set(Now(mode = Mode.MIC, title = t("svc.micLive"), status = t("svc.preparing")))
+                updateNotification(t("svc.micLive"), t("svc.toBar"))
                 source = MicSource(st, settings.micGain, ::problem).also { it.start() }
-                showOnBar("Micro en direct", mySession)
+                showOnBar(I18n.bar("svc.micLive"), mySession)
             }
             Mode.CAPTURE -> startCapture(intent, st, mySession)
             Mode.IDLE -> Unit
@@ -186,11 +188,11 @@ class BarService : Service() {
             }
         }
         if (station == null || station.url.isBlank()) {
-            problem("Radio inconnue")
+            problem(t("svc.unknownRadio"))
             return
         }
-        BarState.set(Now(mode = Mode.RADIO, title = station.name, status = "Connexion à la radio…", stationUuid = station.uuid))
-        updateNotification(station.name, "Connexion…")
+        BarState.set(Now(mode = Mode.RADIO, title = station.name, status = t("svc.connecting"), stationUuid = station.uuid))
+        updateNotification(station.name, t("svc.connecting"))
         scope.launch {
             val url = withContext(Dispatchers.IO) { Playlists.resolve(station.url) }
             if (mySession != session) return@launch
@@ -212,13 +214,13 @@ class BarService : Service() {
     private fun startFiles(intent: Intent, st: BarStreamer, settings: Settings, mySession: Int) {
         val tracks = Engine.pendingFiles
         if (tracks.isEmpty()) {
-            problem("Aucun morceau choisi")
+            problem(t("svc.noTracks"))
             return
         }
         val items = tracks.map { MediaItem.Builder().setUri(it.uri).setMediaId(it.name).build() }
-        val title = if (tracks.size == 1) tracks[0].name else "${tracks.size} morceaux"
-        BarState.set(Now(mode = Mode.FILES, title = title, status = "Préparation…"))
-        updateNotification(title, "Vers la BusyBar")
+        val title = if (tracks.size == 1) tracks[0].name else t("svc.tracksN", "n" to tracks.size)
+        BarState.set(Now(mode = Mode.FILES, title = title, status = t("svc.preparing")))
+        updateNotification(title, t("svc.toBar"))
         val src = PlayerSource(
             this, items, live = false, listenOnPhone = settings.listenOnPhone,
             shuffle = intent.getBooleanExtra(EXTRA_SHUFFLE, false),
@@ -231,13 +233,13 @@ class BarService : Service() {
 
     private fun startCapture(intent: Intent, st: BarStreamer, mySession: Int) {
         if (Build.VERSION.SDK_INT < 29) {
-            problem("Il faut Android 10 ou plus récent")
+            problem(t("music.needAndroid10"))
             return
         }
         val code = intent.getIntExtra(EXTRA_RESULT_CODE, 0)
         val data = IntentCompat.getParcelableExtra(intent, EXTRA_RESULT_DATA, Intent::class.java)
         if (data == null) {
-            problem("Autorisation de capture manquante")
+            problem(t("svc.captureMissing"))
             return
         }
         val mpm = getSystemService(MediaProjectionManager::class.java)
@@ -248,7 +250,7 @@ class BarService : Service() {
             null
         }
         if (projection == null) {
-            problem("Android a refusé la capture du son")
+            problem(t("svc.captureRefused"))
             return
         }
         projection.registerCallback(object : MediaProjection.Callback() {
@@ -257,10 +259,10 @@ class BarService : Service() {
                 mainHandler.post { if (mySession == session && source is CaptureSource) shutdown(stopBar = true) }
             }
         }, mainHandler)
-        BarState.set(Now(mode = Mode.CAPTURE, title = "Son du téléphone", status = "Préparation…"))
-        updateNotification("Son du téléphone", "Vers la BusyBar")
+        BarState.set(Now(mode = Mode.CAPTURE, title = t("svc.phoneSound"), status = t("svc.preparing")))
+        updateNotification(t("svc.phoneSound"), t("svc.toBar"))
         source = CaptureSource(projection, st, ::problem).also { it.start() }
-        showOnBar("Son du telephone", mySession)
+        showOnBar(I18n.bar("svc.phoneSound"), mySession)
     }
 
     private fun streamerListener(mySession: Int) = object : BarStreamer.Listener {
@@ -273,7 +275,7 @@ class BarService : Service() {
                     gaps = stats.gaps,
                     dropped = stats.dropped,
                     latencyMs = stats.latencyMs,
-                    status = if (stats.playing) "Sur la BusyBar" else "Envoi des premières secondes…",
+                    status = if (stats.playing) t("now.onBar") else t("svc.firstSeconds"),
                     error = false,
                 )
             }
@@ -301,14 +303,14 @@ class BarService : Service() {
         override fun onPlaying() {
             if (mySession == session) {
                 BarState.update {
-                    if (it.error) it.copy(error = false, status = if (it.playing) "Sur la BusyBar" else "Envoi des premières secondes…") else it
+                    if (it.error) it.copy(error = false, status = if (it.playing) t("now.onBar") else t("svc.firstSeconds")) else it
                 }
             }
         }
 
         override fun onEnded() {
             if (mySession != session) return
-            BarState.update { it.copy(status = "Fin de la liste") }
+            BarState.update { it.copy(status = t("svc.endOfList")) }
             val wait = (streamer?.latencyMs ?: 8000L) + 2000L
             scope.launch {
                 delay(wait)
@@ -345,7 +347,7 @@ class BarService : Service() {
             // Un refus de la barre se dit une fois par lecture, au lieu de rester dans le journal.
             if (error != null && mySession == session && !displayErrorShown) {
                 displayErrorShown = true
-                BarState.say("La barre refuse l'affichage : $error")
+                BarState.say(t("eng.displayRefused", "e" to error))
             }
         }
     }
@@ -439,10 +441,10 @@ class BarService : Service() {
             .setSilent(true)
             .setOnlyAlertOnce(true)
             .setCategory(NotificationCompat.CATEGORY_TRANSPORT)
-            .addAction(0, "Arrêter", stop)
+            .addAction(0, t("now.stop"), stop)
         if (withNext) {
             val next = PendingIntent.getService(this, 2, Intent(this, BarService::class.java).setAction(ACTION_NEXT), flags)
-            b.addAction(0, "Suivant", next)
+            b.addAction(0, t("now.next"), next)
         }
         return b.build()
     }

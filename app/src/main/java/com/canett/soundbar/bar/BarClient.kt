@@ -1,5 +1,7 @@
 package com.canett.soundbar.bar
 
+import com.canett.soundbar.I18n
+import com.canett.soundbar.t
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
@@ -14,7 +16,7 @@ import java.text.Normalizer
 class BarException(val code: Int, message: String) : IOException(message)
 
 /**
- * API HTTP locale de la BUSY Bar (préfixe /api), d'après la bibliothèque officielle busylib :
+ * API HTTP locale de la BUSY Bar (préfixe /api), d'après sa spécification OpenAPI :
  * assets/upload, audio/play, audio/volume, display/draw, version.
  */
 class BarClient(host: String, private val token: String) {
@@ -29,12 +31,12 @@ class BarClient(host: String, private val token: String) {
         }
     }
 
-    fun upload(file: String, data: ByteArray) {
-        call("POST", "assets/upload?application_name=$APP&file=${enc(file)}", data, "application/octet-stream")
+    fun upload(file: String, data: ByteArray, app: String = APP) {
+        call("POST", "assets/upload?application_name=$app&file=${enc(file)}", data, "application/octet-stream")
     }
 
-    fun play(file: String) {
-        val body = JSONObject().put("application_name", APP).put("path", file)
+    fun play(file: String, app: String = APP) {
+        val body = JSONObject().put("application_name", app).put("path", file)
         call("POST", "audio/play", body.toString().toByteArray(), "application/json")
     }
 
@@ -55,20 +57,7 @@ class BarClient(host: String, private val token: String) {
 
     /** Texte défilant sur l'écran avant (polices ASCII seulement) ; [seconds] = 0 : sans limite. */
     fun showText(text: String, seconds: Int) {
-        val element = JSONObject()
-            .put("id", "titre")
-            .put("type", "text")
-            .put("text", ascii(text).ifBlank { "..." })
-            .put("x", 0)
-            .put("y", 8)
-            .put("align", "mid_left")
-            .put("font", "normal")
-            .put("color", "#FFFFFFFF")
-            .put("width", 72)
-            .put("scroll_rate", 2400)
-            .put("scroll_start_delay", 800)
-            .put("display", "front")
-        element.put("timeout", seconds.coerceAtLeast(0)) // 0 : jusqu'au prochain affichage
+        val element = textElement("titre", text, "#FFFFFFFF", 0, 72, seconds)
         val body = JSONObject()
             .put("application_name", APP)
             .put("priority", 50)
@@ -76,16 +65,58 @@ class BarClient(host: String, private val token: String) {
         call("POST", "display/draw", body.toString().toByteArray(), "application/json")
     }
 
-    fun clearDisplay() {
-        call("DELETE", "display/draw?application_name=$APP")
+    /**
+     * Un message : icône animée (ou image fixe) de 16x16 à gauche, texte défilant à droite,
+     * témoin lumineux qui clignote. [seconds] = 0 : jusqu'à effacement.
+     */
+    fun showEvent(iconFile: String, animated: Boolean, text: String, color: String, led: String, seconds: Int) {
+        val icon = JSONObject()
+            .put("id", "ev_icon")
+            .put("type", if (animated) "animation" else "image")
+            .put("path", iconFile)
+            .put("x", 0)
+            .put("y", 0)
+            .put("align", "top_left")
+            .put("display", "front")
+            .put("z_index", 1)
+            .put("timeout", seconds.coerceAtLeast(0))
+        if (animated) icon.put("section", "default").put("loop", true)
+        val label = textElement("ev_text", text, color, 18, 54, seconds).put("z_index", 2)
+        val body = JSONObject()
+            .put("application_name", EVENTS_APP)
+            .put("priority", 60)
+            .put("led_notification_color", led)
+            .put("elements", JSONArray().put(icon).put(label))
+        call("POST", "display/draw", body.toString().toByteArray(), "application/json")
     }
 
+    fun clearDisplay(app: String = APP) {
+        call("DELETE", "display/draw?application_name=$app")
+    }
+
+    private fun textElement(id: String, text: String, color: String, x: Int, width: Int, seconds: Int): JSONObject =
+        JSONObject()
+            .put("id", id)
+            .put("type", "text")
+            .put("text", ascii(text, I18n.barLang).ifBlank { "..." })
+            .put("x", x)
+            .put("y", 8)
+            .put("align", "mid_left")
+            .put("font", "normal")
+            .put("color", color)
+            .put("width", width)
+            .put("scroll_rate", 1800)
+            .put("scroll_start_delay", 1200)
+            .put("scroll_repeat_delay", 1500)
+            .put("display", "front")
+            .put("timeout", seconds.coerceAtLeast(0)) // 0 : jusqu'au prochain affichage
+
     private fun call(method: String, path: String, body: ByteArray? = null, contentType: String? = null): String {
-        if (base.isEmpty()) throw BarException(0, "Adresse de la BusyBar non réglée")
+        if (base.isEmpty()) throw BarException(0, t("bc.noHost"))
         val c = try {
             URL("$base/api/$path").openConnection() as HttpURLConnection
         } catch (e: Exception) {
-            throw BarException(0, "Adresse invalide : $base")
+            throw BarException(0, t("bc.badHost", "h" to base))
         }
         try {
             c.requestMethod = method
@@ -108,13 +139,13 @@ class BarClient(host: String, private val token: String) {
         } catch (e: BarException) {
             throw e
         } catch (e: SocketTimeoutException) {
-            throw BarException(0, "La BusyBar ne répond pas (délai dépassé)")
+            throw BarException(0, t("bc.timeout"))
         } catch (e: ConnectException) {
-            throw BarException(0, "BusyBar injoignable à $base")
+            throw BarException(0, t("bc.unreachable", "h" to base))
         } catch (e: UnknownHostException) {
-            throw BarException(0, "Adresse inconnue : $base")
+            throw BarException(0, t("bc.unknownHost", "h" to base))
         } catch (e: IOException) {
-            throw BarException(0, "Erreur réseau : ${e.message ?: e.javaClass.simpleName}")
+            throw BarException(0, t("bc.network", "e" to (e.message ?: e.javaClass.simpleName)))
         } finally {
             c.disconnect()
         }
@@ -127,18 +158,21 @@ class BarClient(host: String, private val token: String) {
             ""
         }).ifBlank { body.trim().take(120) }
         return when (code) {
-            401, 403 -> "Accès refusé : vérifiez le mot de passe de l'API (réglé dans l'interface web de la barre)"
-            404 -> "Commande inconnue de la BusyBar (firmware à mettre à jour ?)"
-            409 -> "BusyBar occupée (une session BUSY est en cours)"
-            413 -> "Fichier trop gros pour la BusyBar"
-            507 -> "Plus de place sur la BusyBar"
-            else -> "Erreur HTTP $code" + if (detail.isNotBlank()) " : $detail" else ""
+            401, 403 -> t("bc.denied")
+            404 -> t("bc.notFound")
+            409 -> t("bc.busy")
+            413 -> t("bc.tooBig")
+            507 -> t("bc.full")
+            else -> t("bc.http", "n" to code) + if (detail.isNotBlank()) " : $detail" else ""
         }
     }
 
     companion object {
         /** Nom d'application sous lequel Sound Bar range ses fichiers sur la barre. */
         const val APP = "soundbar"
+
+        /** Les messages ont leur propre nom : ils passent devant le titre de la radio. */
+        const val EVENTS_APP = "soundbar_ev"
 
         fun normalize(host: String): String {
             var s = host.trim().trimEnd('/')
@@ -149,20 +183,46 @@ class BarClient(host: String, private val token: String) {
 
         private fun enc(s: String): String = URLEncoder.encode(s, "UTF-8")
 
-        /** Les polices de la barre sont en ASCII : on retire accents et signes exotiques. */
-        fun ascii(text: String): String {
-            val replaced = text
-                .replace("œ", "oe").replace("Œ", "OE")
-                .replace("æ", "ae").replace("Æ", "AE")
-                .replace("ß", "ss").replace("…", "...")
-                .replace('’', '\'').replace('‘', '\'')
-                .replace('“', '"').replace('”', '"')
-                .replace('«', '"').replace('»', '"')
-                .replace('–', '-').replace('—', '-')
-            val decomposed = Normalizer.normalize(replaced, Normalizer.Form.NFD)
+        private val cyrillic = mapOf(
+            'а' to "a", 'б' to "b", 'в' to "v", 'г' to "g", 'д' to "d", 'е' to "e", 'ё' to "yo", 'ж' to "zh",
+            'з' to "z", 'и' to "i", 'й' to "y", 'к' to "k", 'л' to "l", 'м' to "m", 'н' to "n", 'о' to "o",
+            'п' to "p", 'р' to "r", 'с' to "s", 'т' to "t", 'у' to "u", 'ф' to "f", 'х' to "kh", 'ц' to "ts",
+            'ч' to "ch", 'ш' to "sh", 'щ' to "shch", 'ъ' to "", 'ы' to "y", 'ь' to "", 'э' to "e", 'ю' to "yu",
+            'я' to "ya", 'і' to "i", 'ї' to "yi", 'є' to "ye", 'ґ' to "g",
+        )
+
+        private val special = mapOf(
+            'œ' to "oe", 'Œ' to "OE", 'æ' to "ae", 'Æ' to "AE", 'ß' to "ss", 'ø' to "o", 'Ø' to "O",
+            'ł' to "l", 'Ł' to "L", 'đ' to "d", 'Đ' to "D", 'ı' to "i", 'þ' to "th", 'ð' to "d",
+            '’' to "'", '‘' to "'", '“' to "\"", '”' to "\"", '«' to "\"", '»' to "\"", '„' to "\"",
+            '–' to "-", '—' to "-", '…' to "...", '°' to " deg", '€' to "EUR", '£' to "GBP",
+            '¡' to "", '¿' to "", '\u00A0' to " ", '\u202F' to " ", '·' to "-",
+        )
+
+        private val german = mapOf('ä' to "ae", 'ö' to "oe", 'ü' to "ue", 'Ä' to "Ae", 'Ö' to "Oe", 'Ü' to "Ue")
+
+        /**
+         * Les polices de la barre ne dessinent que l'ASCII : accents retirés (ü → ue en allemand),
+         * cyrillique translittéré, le reste supprimé.
+         */
+        fun ascii(text: String, lang: String = "en"): String {
             val sb = StringBuilder()
-            for (ch in decomposed) if (ch in ' '..'~') sb.append(ch)
-            return sb.toString().replace(Regex("\\s+"), " ").trim()
+            for (ch in text) {
+                val lower = ch.lowercaseChar()
+                when {
+                    lang == "de" && german.containsKey(ch) -> sb.append(german.getValue(ch))
+                    special.containsKey(ch) -> sb.append(special.getValue(ch))
+                    cyrillic.containsKey(lower) -> {
+                        val latin = cyrillic.getValue(lower)
+                        sb.append(if (ch.isUpperCase()) latin.replaceFirstChar { it.uppercaseChar() } else latin)
+                    }
+                    else -> sb.append(ch)
+                }
+            }
+            val decomposed = Normalizer.normalize(sb.toString(), Normalizer.Form.NFD)
+            val out = StringBuilder()
+            for (ch in decomposed) if (ch in ' '..'~') out.append(ch)
+            return out.toString().replace(Regex("\\s+"), " ").trim()
         }
     }
 }

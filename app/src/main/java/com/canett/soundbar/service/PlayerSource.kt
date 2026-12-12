@@ -1,5 +1,6 @@
 package com.canett.soundbar.service
 
+import com.canett.soundbar.t
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
@@ -95,10 +96,10 @@ class PlayerSource(
             retries++
             if (live) {
                 if (retries > 8) {
-                    events.onProblem("La radio ne répond plus (${error.errorCodeName})")
+                    events.onProblem(t("ps.radioDead", "e" to error.errorCodeName))
                     return
                 }
-                events.onProblem("Flux interrompu, nouvel essai… (${error.errorCodeName})")
+                events.onProblem(t("ps.retry", "e" to error.errorCodeName))
                 handler.postDelayed({
                     player?.let {
                         it.prepare()
@@ -106,7 +107,7 @@ class PlayerSource(
                     }
                 }, 3000L * retries.coerceAtMost(4))
             } else {
-                events.onProblem("Morceau illisible, on passe au suivant (${error.errorCodeName})")
+                events.onProblem(t("ps.skip", "e" to error.errorCodeName))
                 if (p.hasNextMediaItem() && retries < 20) {
                     p.seekToNextMediaItem()
                     p.prepare()
