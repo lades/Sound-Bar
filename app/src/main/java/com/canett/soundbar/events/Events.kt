@@ -55,7 +55,11 @@ object Jingles {
             }
             pos += len
         }
-        return ShortArray(total) { i -> (out[i] * 32767f).roundToInt().coerceIn(-32768, 32767).toShort() }
+        // Les notes qui résonnent se chevauchent : on ramène la crête à 90 %.
+        var peak = 0f
+        for (v in out) peak = maxOf(peak, kotlin.math.abs(v))
+        val gain = if (peak > 0.9f) 0.9f / peak else 1f
+        return ShortArray(total) { i -> (out[i] * gain * 32767f).roundToInt().coerceIn(-32768, 32767).toShort() }
     }
 }
 
