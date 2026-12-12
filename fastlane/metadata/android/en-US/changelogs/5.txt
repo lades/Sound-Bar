@@ -1,0 +1,3 @@
+Animated backgrounds during music: fireplace, lava lamp, equalizer, waves, northern lights, plasma, record and notes, starfield, five variants each.
+The bar's wheel now sets the volume, adjusts the background or switches to another one; OK moves between these functions and Back hands the screen back to the bar.
+Translated into 20 languages.

@@ -17,7 +17,10 @@ android {
     }
 
     // Clé fixe, versionnée exprès : chaque APK compilé par GitHub peut ainsi
-    // remplacer le précédent sans désinstaller. À changer pour une diffusion publique.
+    // remplacer le précédent sans désinstaller. Elle ne sert qu'avec -Psideload
+    // (GitHub Actions) : sans cette option, la release sort non signée, comme
+    // l'attend F-Droid, qui la signe de sa propre clé.
+    val sideload = project.hasProperty("sideload")
     signingConfigs {
         create("soundbar") {
             storeFile = file("soundbar-sideload.p12")
@@ -34,8 +37,14 @@ android {
         }
         getByName("release") {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("soundbar")
+            if (sideload) signingConfig = signingConfigs.findByName("soundbar")
         }
+    }
+
+    // Pas de bloc chiffré « dépendances » dans l'APK : illisible hors de Google, F-Droid le refuse.
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
     }
 
     compileOptions {

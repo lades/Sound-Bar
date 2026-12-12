@@ -1,0 +1,48 @@
+name: F-Droid
+
+# Compile l'appli comme le fera F-Droid : outils fdroidserver, sources du commit,
+# analyse anti-binaires, nettoyage de la signature, Gradle officiel, APK non signé.
+# Si ce contrôle passe, la merge request vers fdroiddata a de bonnes chances de passer aussi.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  fdroid:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: src
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Outils F-Droid
+        run: |
+          git clone --depth 1 https://gitlab.com/fdroid/fdroidserver.git
+          pip install ./fdroidserver
+
+      - name: Compiler comme F-Droid
+        run: |
+          mkdir -p fdroiddata/metadata && cd fdroiddata
+          sed "s/^    commit: .*/    commit: $GITHUB_SHA/" ../src/fdroid/com.canett.soundbar.yml > metadata/com.canett.soundbar.yml
+          printf 'sdk_path: %s\n' "$ANDROID_HOME" > config.yml
+          chmod 600 config.yml
+          set -o pipefail
+          ../fdroidserver/fdroid lint com.canett.soundbar 2>&1 | tee ../fdroid.log || true
+          ../fdroidserver/fdroid build -v -l --no-tarball com.canett.soundbar 2>&1 | tee -a ../fdroid.log
+          ls -l unsigned/
+
+      - name: Résumer les erreurs
+        if: failure()
+        run: |
+          touch fdroid.log
+          msg=$(grep -E "ERROR|CRITICAL|FAILED|What went wrong|^e: " -A3 fdroid.log | head -60)
+          msg=${msg//'%'/'%25'}
+          msg=${msg//$'\n'/'%0A'}
+          echo "::error title=F-Droid::${msg:-voir le journal}"

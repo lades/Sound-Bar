@@ -134,13 +134,26 @@ doit rester sur le même réseau que la barre : sortez de chez vous, la radio s'
 ## Compiler
 
 Chaque envoi sur `main` déclenche GitHub Actions (`.github/workflows/build.yml`) :
-l'APK est compilé et publié dans la release **latest** du dépôt. En local :
+l'APK est compilé et publié dans la release **latest** du dépôt ; chaque nouvelle
+version (`versionName`) reçoit en plus son tag `vX.Y.Z` et sa release. En local :
 `./gradlew assembleRelease` (JDK 17, SDK Android 35), APK dans
 `app/build/outputs/apk/release/`.
 
-L'APK est signé avec une clé fixe rangée dans le dépôt (`app/soundbar-sideload.p12`),
-pour qu'une nouvelle version s'installe par-dessus l'ancienne. Elle n'a aucune valeur
-de sécurité : pour une diffusion publique (Play Store), en créer une vraie, gardée secrète.
+Avec `-Psideload` (ce que fait GitHub Actions), l'APK est signé avec une clé fixe rangée
+dans le dépôt (`app/soundbar-sideload.p12`), pour qu'une nouvelle version s'installe
+par-dessus l'ancienne. Elle n'a aucune valeur de sécurité. Sans cette option, la release
+sort non signée, comme l'attend F-Droid.
+
+## F-Droid
+
+Le dépôt contient ce que demande F-Droid : licence libre, fiche de l'appli
+(`fastlane/metadata/android`, en anglais et en français : descriptions, icône, bannière,
+nouveautés par version), tags de version, et le fichier de compilation à proposer au dépôt
+`fdroiddata` : `fdroid/com.canett.soundbar.yml`. Le contrôle `.github/workflows/fdroid.yml`
+compile l'appli avec les outils de F-Droid à chaque envoi.
+
+F-Droid signe les APK de sa propre clé : une version installée depuis GitHub doit être
+désinstallée avant de passer à celle de F-Droid (et inversement).
 
 Android 8 minimum ; la capture du son du téléphone demande Android 10.
 
@@ -164,6 +177,10 @@ Android 8 minimum ; la capture du son du téléphone demande Android 10.
 Rien n'est collecté. L'appli ne parle qu'à l'annuaire Radio Browser (recherche, et un
 « clic » anonyme par radio lancée, comme l'annuaire le demande), aux radios elles-mêmes,
 et à votre BusyBar sur le réseau local. Le micro ne sert que lorsque vous le demandez.
+
+## Licence
+
+MIT (voir `LICENSE`).
 
 ## Merci
 

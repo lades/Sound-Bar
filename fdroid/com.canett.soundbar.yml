@@ -1,0 +1,25 @@
+Categories:
+  - Multimedia
+License: MIT
+AuthorName: Alex Lacan
+SourceCode: https://github.com/lades/Sound-Bar
+IssueTracker: https://github.com/lades/Sound-Bar/issues
+Changelog: https://github.com/lades/Sound-Bar/releases
+
+AutoName: Sound Bar
+
+RepoType: git
+Repo: https://github.com/lades/Sound-Bar.git
+
+Builds:
+  - versionName: 0.3.0
+    versionCode: 5
+    commit: v0.3.0
+    subdir: app
+    gradle:
+      - yes
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags ^v[0-9.]+$
+CurrentVersion: 0.3.0
+CurrentVersionCode: 5

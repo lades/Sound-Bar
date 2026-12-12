@@ -24,7 +24,8 @@ jobs:
       - name: Compiler l'APK
         run: |
           set -o pipefail
-          ./gradlew assembleRelease --stacktrace 2>&1 | tee build.log
+          # -Psideload : signé avec la clé du dépôt, pour s'installer par-dessus la version précédente.
+          ./gradlew assembleRelease -Psideload --stacktrace 2>&1 | tee build.log
 
       - name: Vérifier les traductions
         run: python3 tools/check_i18n.py
@@ -66,3 +67,20 @@ jobs:
           gh release create latest SoundBar.apk animations.png fonds.png \
             --title "Sound Bar (dernière compilation)" \
             --notes "Compilé automatiquement depuis ${GITHUB_SHA::7}. Installer SoundBar.apk sur le téléphone."
+
+      # Chaque nouvelle version (versionName) reçoit son tag vX.Y.Z et sa release :
+      # F-Droid compile depuis ces tags et y guette les nouvelles versions.
+      - name: Publier la version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          name=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)
+          code=$(sed -n 's/.*versionCode = \([0-9]*\).*/\1/p' app/build.gradle.kts)
+          if gh release view "v$name" > /dev/null 2>&1; then
+            echo "v$name existe déjà"
+          else
+            notes=fastlane/metadata/android/fr-FR/changelogs/$code.txt
+            [ -f "$notes" ] || notes=/dev/null
+            gh release create "v$name" SoundBar.apk --target "$GITHUB_SHA" \
+              --title "Sound Bar $name" --notes-file "$notes"
+          fi

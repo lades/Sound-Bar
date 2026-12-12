@@ -1,0 +1,25 @@
+Sound Bar fait de la BUSY Bar, l'afficheur à LED doté d'un haut-parleur, une radio et un petit haut-parleur pour la maison. Tout passe par votre Wi-Fi, par l'API HTTP locale de la barre.
+
+<b>Ce qu'elle fait</b>
+<ul>
+<li><b>Radios</b> : plus de 50 000 radios de l'annuaire libre et collaboratif Radio Browser, par nom et par pays, et vos favoris. On peut aussi ajouter une radio par l'adresse de son flux (MP3, AAC, HLS, listes .pls et .m3u).</li>
+<li><b>Musique</b> : des morceaux ou tout un dossier du téléphone, au hasard ou en boucle, ou tout ce que joue le téléphone (Android 10 et suivants).</li>
+<li><b>Micro</b> : une annonce enregistrée (« À table ! »), précédée si l'on veut d'un ding-dong, ou le micro en direct, comme un interphone. La radio s'efface le temps du message.</li>
+<li><b>Messages</b> : 22 messages animés pour la maison, chacun avec son animation de 16x16 LED, son petit air et son témoin lumineux : sortir les poubelles, à table, silence (appel en cours), télétravail, joyeux anniversaire, colis arrivé…</li>
+<li><b>Fonds animés</b> : pendant la musique, la barre joue un fond en boucle : feu de cheminée, lampe à lave, égaliseur, ondes, aurore boréale, plasma, disque et notes, voyage stellaire, chacun en cinq variantes.</li>
+<li><b>La molette de la barre</b> : elle règle le volume, attise le feu ou change les couleurs, ou passe à un autre fond. OK passe d'une fonction à l'autre, Retour rend l'écran à la barre.</li>
+</ul>
+
+<b>Comment ça marche</b>
+La BUSY Bar ne joue que des fichiers de son bruts : le téléphone décode donc le son, le découpe en tranches de quelques secondes et envoie chacune pendant que la précédente joue. Comptez quelques secondes de décalage, et environ 88 Ko/s en Wi-Fi vers la barre. Les réglages mesurent le débit et ajustent les tranches.
+
+<b>Il faut</b>
+Une BUSY Bar sur le même réseau Wi-Fi, avec l'accès à l'API HTTP en Wi-Fi activé. Les fonds animés demandent un firmware récent (API 27.14 ou plus).
+
+<b>Langues</b>
+L'interface parle 20 langues, celle du téléphone par défaut.
+
+<b>Confidentialité</b>
+Rien n'est collecté. L'appli ne parle qu'à l'annuaire Radio Browser, aux radios que vous écoutez et à votre BUSY Bar sur le réseau local. Le micro ne sert que lorsque vous le demandez.
+
+Sound Bar est un projet indépendant, ni fait ni approuvé par BUSY. Les fonds animés s'inspirent des applis Fireplace, Lava Lamp et Chaosbox pour la BUSY Bar (licence MIT) et sont redessinés en code.
