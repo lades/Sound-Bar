@@ -16,6 +16,7 @@ import com.canett.soundbar.events.Jingles
 import com.canett.soundbar.radio.RadioBrowser
 import com.canett.soundbar.radio.Station
 import com.canett.soundbar.service.BarService
+import com.canett.soundbar.stage.Stage
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -189,6 +190,7 @@ object Engine {
                 val bytes = if (animated) AnimFile.encode(event.anim) else AnimFile.png(event.anim)
                 c.upload(file, bytes, BarClient.EVENTS_APP)
                 c.showEvent(file, animated, text, event.color, event.color, seconds)
+                Stage.eventShown(seconds)
                 val jingle = event.jingle
                 if (sound && jingle != null) {
                     val pcm = Jingles.render(jingle)
@@ -205,6 +207,7 @@ object Engine {
         val c = client(ctx) ?: return@withContext t("eng.enterHost")
         try {
             c.clearDisplay(BarClient.EVENTS_APP)
+            Stage.eventsCleared()
             t("ev.cleared")
         } catch (e: Exception) {
             t("ev.failed", "e" to e.message)
@@ -213,6 +216,7 @@ object Engine {
 
     fun setVolume(ctx: Context, percent: Int) {
         val c = client(ctx) ?: return
+        Stage.noteVolume(percent)
         io.launch {
             try {
                 c.setVolume(percent)

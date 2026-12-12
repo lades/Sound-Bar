@@ -5,9 +5,6 @@ import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
-/** Une petite animation : images ARGB de [width] x [height], jouées à [fps] images par seconde. */
-class Anim(val width: Int, val height: Int, val fps: Int, val frames: List<IntArray>)
-
 /**
  * Fichiers d'image pour la BUSY Bar.
  *

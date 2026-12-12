@@ -38,6 +38,7 @@ jobs:
         run: |
           cp app/build/outputs/apk/release/app-release.apk SoundBar.apk
           cp app/build/preview/animations.png animations.png
+          cp app/build/preview/backdrops.png fonds.png
 
       # En cas d'échec, les erreurs deviennent une annotation lisible
       # depuis la page de l'exécution (et par l'API, sans se connecter).
@@ -62,6 +63,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete latest --yes --cleanup-tag || true
-          gh release create latest SoundBar.apk animations.png \
+          gh release create latest SoundBar.apk animations.png fonds.png \
             --title "Sound Bar (dernière compilation)" \
             --notes "Compilé automatiquement depuis ${GITHUB_SHA::7}. Installer SoundBar.apk sur le téléphone."

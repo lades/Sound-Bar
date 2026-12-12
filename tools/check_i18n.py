@@ -2,7 +2,7 @@
 """Vérifie les fichiers de langue : JSON valide, mêmes clés que l'anglais, mêmes {paramètres},
 et toutes les clés employées dans le code présentes en anglais.
 
-Les textes de la barre (ev.<id>.bar) ne sont exigés que pour les langues à alphabet latin
+Les textes de la barre (ev.<id>.bar, bg.<id>.bar, hud.*.bar) ne sont exigés que pour les langues à alphabet latin
 (ou le russe, translittéré) : les autres envoient l'anglais à la barre.
 """
 import json
@@ -28,6 +28,10 @@ for f in CODE.rglob("*.kt"):
 events = re.findall(r'EventDef\("([a-z]+)"', (CODE / "com/canett/soundbar/events/Events.kt").read_text(encoding="utf-8"))
 for e in events:
     used |= {f"ev.{e}", f"ev.{e}.bar"}
+# Noms des fonds animés : « none » plus chaque Backdrop("id", …), envoyés aussi à la barre.
+backdrops = re.findall(r'Backdrop\("([a-z]+)"', (CODE / "com/canett/soundbar/backdrops/Backdrops.kt").read_text(encoding="utf-8"))
+for b in ["none"] + backdrops:
+    used |= {f"bg.{b}", f"bg.{b}.bar"}
 for k in sorted(used - set(en)):
     errors.append(f"en: clé employée dans le code mais absente : {k}")
 for k in sorted(set(en) - used):

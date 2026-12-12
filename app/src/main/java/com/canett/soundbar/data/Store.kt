@@ -20,6 +20,10 @@ data class Settings(
     val volume: Int = 50,
     /** Vide : la langue du téléphone. */
     val language: String = "",
+    /** Fond animé pendant la musique (« none » : aucun). */
+    val backdrop: String = "fire",
+    /** Écouter la molette et le bouton OK de la barre. */
+    val barControls: Boolean = true,
 )
 
 /** Réglages et favoris, gardés dans les préférences de l'appli. */
@@ -48,6 +52,8 @@ class Store private constructor(context: Context) {
             .putString("country", s.country)
             .putInt("volume", s.volume)
             .putString("language", s.language)
+            .putString("backdrop", s.backdrop)
+            .putBoolean("barControls", s.barControls)
             .apply()
     }
 
@@ -66,6 +72,8 @@ class Store private constructor(context: Context) {
             country = prefs.getString("country", null) ?: defaultCountry(),
             volume = prefs.getInt("volume", d.volume),
             language = prefs.getString("language", d.language) ?: d.language,
+            backdrop = prefs.getString("backdrop", d.backdrop) ?: d.backdrop,
+            barControls = prefs.getBoolean("barControls", d.barControls),
         )
     }
 
@@ -79,6 +87,13 @@ class Store private constructor(context: Context) {
 
     fun remember(key: String, value: String) {
         prefs.edit().putString("mem_$key", value).apply()
+    }
+
+    /** Variante choisie pour un fond (intensité, couleurs, vitesse), -1 si jamais réglée. */
+    fun variant(backdrop: String): Int = prefs.getInt("bgv_$backdrop", -1)
+
+    fun setVariant(backdrop: String, variant: Int) {
+        prefs.edit().putInt("bgv_$backdrop", variant).apply()
     }
 
     fun isFavorite(uuid: String): Boolean = _favorites.value.any { it.uuid == uuid }

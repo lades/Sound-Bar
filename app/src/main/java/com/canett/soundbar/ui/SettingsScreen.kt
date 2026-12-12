@@ -10,6 +10,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Translate
+import androidx.compose.material.icons.filled.Wallpaper
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -22,6 +23,7 @@ import com.canett.soundbar.BuildConfig
 import com.canett.soundbar.Engine
 import com.canett.soundbar.I18n
 import com.canett.soundbar.data.Store
+import com.canett.soundbar.stage.Stage
 import com.canett.soundbar.t
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -37,6 +39,8 @@ fun SettingsScreen(store: Store, onClose: () -> Unit) {
     var result by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var languageDialog by remember { mutableStateOf(false) }
+    var backdropSheet by remember { mutableStateOf(false) }
+    val stage by Stage.state.collectAsState()
 
     fun launchTask(task: suspend () -> String) {
         scope.launch {
@@ -150,11 +154,26 @@ fun SettingsScreen(store: Store, onClose: () -> Unit) {
             Text(t("set.phoneHelp"), style = MaterialTheme.typography.bodySmall)
 
             HorizontalDivider()
+            Text(t("bg.title"), style = MaterialTheme.typography.titleMedium)
+            OutlinedButton(onClick = { backdropSheet = true }, modifier = Modifier.fillMaxWidth()) {
+                Icon(Icons.Filled.Wallpaper, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(t("set.chooseBackdrop") + " : " + backdropName(stage.backdrop))
+            }
+            SwitchRow(t("set.controls"), s.barControls) { v ->
+                store.updateSettings { it.copy(barControls = v) }
+            }
+            Text(t("set.controlsHelp"), style = MaterialTheme.typography.bodySmall)
+
+            HorizontalDivider()
             Text(t("set.about"), style = MaterialTheme.typography.titleMedium)
             Text(t("set.aboutText", "v" to BuildConfig.VERSION_NAME), style = MaterialTheme.typography.bodySmall)
+            Text(t("set.credits"), style = MaterialTheme.typography.bodySmall)
             Spacer(Modifier.height(24.dp))
         }
     }
+
+    if (backdropSheet) BackdropSheet(store) { backdropSheet = false }
 
     if (languageDialog) {
         LanguageDialog(

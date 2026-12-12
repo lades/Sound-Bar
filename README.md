@@ -18,6 +18,52 @@ Le bandeau du bas montre ce qui joue, le débit vers la barre, le décalage, le 
 de la barre (sans son petit bip) et le bouton d'arrêt. Le nom de la radio et le titre
 en cours défilent sur l'écran de la barre, au moment où le son y arrive.
 
+## Fonds animés et molette
+
+Pendant la musique (radio, morceaux, son du téléphone), l'écran de la barre joue un fond
+animé en boucle : **feu de cheminée**, **lampe à lave**, **égaliseur**, **ondes**,
+**aurore boréale**, **plasma**, **disque et notes**, **voyage stellaire**, ou rien.
+Chacun a cinq variantes : la hauteur des flammes, les couleurs, la vitesse des étoiles.
+Le bouton papier peint du bandeau ouvre le panneau des fonds, avec leurs aperçus.
+
+La **molette** de la barre a trois fonctions ; **OK** passe de l'une à l'autre, et une
+indication s'affiche une seconde ou deux sur la barre :
+
+| Fonction | La molette… |
+|---|---|
+| Volume (au départ) | règle le volume de la barre, 3 % par cran |
+| Réglage | attise ou calme le feu, change les couleurs, accélère les étoiles |
+| Fond | passe au fond suivant ou précédent |
+
+**Retour** (ou le curseur) rend l'écran à la barre ; la musique continue, et le panneau
+des fonds propose de le réafficher. Le panneau a aussi sa propre molette (−, OK, +).
+
+Si le titre est affiché, il passe par-dessus le fond à chaque changement, sur un voile
+sombre, le temps de défiler ; sans fond, il reste affiché comme avant.
+
+Comment ça marche :
+
+- les fonds sont calculés sur le téléphone image par image (`backdrops/Backdrops.kt`), en
+  boucle exacte : le feu, par exemple, ne dépend que des dernières braises, qui reviennent
+  en boucle. La barre les rejoue seule (élément `animation`, en boucle) : rien ne transite
+  pendant la musique ;
+- chaque image ne porte que les pixels qui ont changé, compressés « façon QOI », comme le
+  lit le firmware (`lib/anim_file`) ; les couleurs sont ramenées à une palette de 24 à
+  48 teintes, rangées chacune dans sa case de la table du décodeur. Un fond pèse ainsi de
+  9 à 120 Ko : il est envoyé une fois, puis gardé sur la barre ;
+- la molette et OK arrivent par le flux d'état `/api/status/ws` (des protobuf, d'après
+  [busybar-protobuf](https://github.com/busy-app/busybar-protobuf)) : tant que Sound Bar
+  occupe l'écran, le firmware garde la molette, OK et Start pour lui et se contente de les
+  signaler. Hors de notre écran, on ne répond pas : la barre fait ce qu'elle fait d'habitude ;
+- ce flux transporte aussi l'image de l'écran (environ 10 images par seconde) : si le son
+  hache, Réglages → « Utiliser la molette et le bouton OK » se coupe ;
+- les fonds demandent un firmware récent (API 27.14 ou plus) ; sinon, le titre seul,
+  comme avant ;
+- après un message (onglet Messages), l'écran est redessiné quand il a fini.
+
+La planche de tous les fonds est publiée avec chaque APK :
+`releases/latest/download/fonds.png`.
+
 ## Langues
 
 L'interface parle 20 langues : anglais, chinois (simplifié), hindi, espagnol, français, arabe,
@@ -108,7 +154,10 @@ Android 8 minimum ; la capture du son du téléphone demande Android 10.
 - le texte défilant (`/api/display/draw`, police `normal`, priorité 50 : conforme à la spécification OpenAPI 27.16 de l'API) ;
 - la capture du son du téléphone quand le volume du téléphone est baissé (selon les
   modèles, la capture peut suivre le volume) ;
-- les radios HLS (`.m3u8`) et les flux AAC+ à 22 ou 24 kHz (rééchantillonnés en 44,1 kHz).
+- les radios HLS (`.m3u8`) et les flux AAC+ à 22 ou 24 kHz (rééchantillonnés en 44,1 kHz) ;
+- les fonds animés compressés (masques et pixels « QOI » relus par un test qui reproduit
+  le décodeur du firmware, mais pas encore vus sur une vraie barre), le voile
+  semi-transparent sous le titre, et la réception de la molette en Wi-Fi.
 
 ## Confidentialité
 
@@ -120,4 +169,15 @@ et à votre BusyBar sur le réseau local. Le micro ne sert que lorsque vous le d
 
 - [Radio Browser](https://www.radio-browser.info), annuaire de radios libre et collaboratif ;
 - [AndroidX Media3 / ExoPlayer](https://github.com/androidx/media) pour le décodage ;
-- [Coil](https://coil-kt.github.io/coil/) pour les logos des radios.
+- [Coil](https://coil-kt.github.io/coil/) pour les logos des radios ;
+- [OkHttp](https://square.github.io/okhttp/) pour le flux de la molette ;
+- les applis de la boutique BUSY qui ont inspiré les fonds, toutes sous licence MIT :
+  [Fireplace](https://github.com/ymolodtsov/fireplace) de Yury Molodtsov (@ymolodtsov),
+  pour le feu qu'on attise à la molette ; [Lava Lamp](https://github.com/filipesilva/busybar-lava-lamp)
+  de Filipe Silva (@filipesilva), pour la lampe à lave ; [Chaosbox](https://github.com/vladisl0th/busybar-chaosbox)
+  de @vladisl0th, pour l'idée de scènes calculées d'avance et changées à la molette, et pour
+  son encodeur `.anim` qui a confirmé la lecture des masques et du QOI. Les fonds de Sound Bar
+  sont redessinés en code : ni code ni image n'en sont copiés ;
+- [busybar-protobuf](https://github.com/busy-app/busybar-protobuf) (BUSY App, MIT) pour le
+  format du flux d'état, et les notes de Pranav Karra ([busybar-catabus](https://github.com/Pranav-Karra-3301/busybar-catabus))
+  sur la lecture de la molette en Wi-Fi.

@@ -16,6 +16,7 @@ import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.Radio
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.filled.Wallpaper
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -34,6 +35,7 @@ import com.canett.soundbar.Engine
 import com.canett.soundbar.data.Store
 import com.canett.soundbar.radio.Country
 import com.canett.soundbar.radio.Station
+import com.canett.soundbar.stage.Stage
 import com.canett.soundbar.t
 import java.text.Normalizer
 import java.util.UUID
@@ -291,6 +293,13 @@ fun NowPlayingCard(store: Store) {
             store.updateSettings { it.copy(volume = v) }
         }
     }
+    // La molette de la barre fait bouger le curseur.
+    val stage by Stage.state.collectAsState()
+    LaunchedEffect(stage.volume) {
+        if (stage.volume >= 0) volume = stage.volume.toFloat()
+    }
+    var sheet by remember { mutableStateOf(false) }
+    if (sheet) BackdropSheet(store) { sheet = false }
     Surface(color = MaterialTheme.colorScheme.surfaceVariant, tonalElevation = 3.dp) {
         Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -314,6 +323,15 @@ fun NowPlayingCard(store: Store) {
                         overflow = TextOverflow.Ellipsis,
                         color = if (now.error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                }
+                if (now.mode != BarState.Mode.MIC) {
+                    IconButton(onClick = { sheet = true }) {
+                        Icon(
+                            Icons.Filled.Wallpaper,
+                            contentDescription = t("bg.open"),
+                            tint = if (stage.hidden) MaterialTheme.colorScheme.error else LocalContentColor.current,
+                        )
+                    }
                 }
                 if (now.mode == BarState.Mode.FILES) {
                     IconButton(onClick = { Engine.next(ctx) }) { Icon(Icons.Filled.SkipNext, contentDescription = t("now.next")) }

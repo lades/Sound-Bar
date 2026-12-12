@@ -35,6 +35,7 @@ import com.canett.soundbar.data.Settings
 import com.canett.soundbar.data.Store
 import com.canett.soundbar.radio.Playlists
 import com.canett.soundbar.radio.Station
+import com.canett.soundbar.stage.Stage
 import com.canett.soundbar.t
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -164,6 +165,8 @@ class BarService : Service() {
         BarState.streamer = st
         st.start()
         acquireLocks()
+        // Musique : fond animé et molette. Micro : le texte seul, comme avant.
+        if (mode == Mode.MIC) Stage.detach(removeBackdrop = true) else Stage.attach(this, c)
 
         when (mode) {
             Mode.RADIO -> startRadio(intent, st, settings, mySession)
@@ -331,6 +334,10 @@ class BarService : Service() {
         if (!Store.get(this).settings.value.showTitles || text.isBlank()) return
         val c = client ?: return
         val wait = streamer?.latencyMs ?: 0L
+        if (BarState.now.value.mode != Mode.MIC && Stage.state.value.active) {
+            Stage.title(text, wait)
+            return
+        }
         titleJob?.cancel()
         titleJob = scope.launch {
             delay(wait)
@@ -373,10 +380,12 @@ class BarService : Service() {
         stopSource()
         val c = client
         client = null
-        val clear = drewOnBar
+        val clear = drewOnBar || Stage.drew
         drewOnBar = false
+        Stage.detach(removeBackdrop = false)
         if (stopBar && c != null) {
-            Engine.io.launch {
+            // Après les derniers dessins en cours : ils passent par le même couloir.
+            Engine.io.launch(Stage.lane) {
                 try {
                     c.stopAudio()
                 } catch (e: Exception) {
