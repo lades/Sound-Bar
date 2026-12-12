@@ -65,7 +65,7 @@ class MainActivity : ComponentActivity() {
             // L'arabe et l'ourdou se lisent de droite à gauche, quelle que soit la langue du téléphone.
             val direction = if (I18n.isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
             CompositionLocalProvider(LocalLayoutDirection provides direction) {
-                SoundBarTheme { SoundBarApp() }
+                SoundBarTheme { SoundBarScreen() }
             }
         }
     }
@@ -83,7 +83,7 @@ private val tabs = listOf(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SoundBarApp() {
+fun SoundBarScreen() {
     val ctx = LocalContext.current
     val store = remember { Store.get(ctx) }
     var tab by rememberSaveable { mutableIntStateOf(0) }
