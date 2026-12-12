@@ -92,7 +92,8 @@ class BarClient(host: String, private val token: String) {
             c.connectTimeout = 4000
             c.readTimeout = 20000
             c.useCaches = false
-            if (token.isNotBlank()) c.setRequestProperty("Authorization", "Bearer ${token.trim()}")
+            // En Wi-Fi, le mot de passe de l'API locale va dans X-API-Token (Bearer sert à l'API cloud).
+            if (token.isNotBlank()) c.setRequestProperty("X-API-Token", token.trim())
             if (contentType != null) c.setRequestProperty("Content-Type", contentType)
             if (body != null) {
                 c.doOutput = true
@@ -126,7 +127,7 @@ class BarClient(host: String, private val token: String) {
             ""
         }).ifBlank { body.trim().take(120) }
         return when (code) {
-            401, 403 -> "Accès refusé : vérifiez le code d'accès de l'API"
+            401, 403 -> "Accès refusé : vérifiez le mot de passe de l'API (réglé dans l'interface web de la barre)"
             404 -> "Commande inconnue de la BusyBar (firmware à mettre à jour ?)"
             409 -> "BusyBar occupée (une session BUSY est en cours)"
             413 -> "Fichier trop gros pour la BusyBar"

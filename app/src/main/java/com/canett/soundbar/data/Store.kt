@@ -12,7 +12,7 @@ data class Settings(
     val chunkSeconds: Int = 5,
     val prebufferMs: Int = 2000,
     val leadMs: Int = 80,
-    val showTitles: Boolean = true,
+    val showTitles: Boolean = false,
     val listenOnPhone: Boolean = false,
     val chime: Boolean = true,
     val micGain: Float = 3f,
@@ -39,7 +39,7 @@ class Store private constructor(context: Context) {
             .putInt("chunk", s.chunkSeconds)
             .putInt("prebuffer", s.prebufferMs)
             .putInt("lead", s.leadMs)
-            .putBoolean("titles", s.showTitles)
+            .putBoolean("titles_v2", s.showTitles)
             .putBoolean("phone", s.listenOnPhone)
             .putBoolean("chime", s.chime)
             .putFloat("micGain", s.micGain)
@@ -56,7 +56,7 @@ class Store private constructor(context: Context) {
             chunkSeconds = prefs.getInt("chunk", d.chunkSeconds),
             prebufferMs = prefs.getInt("prebuffer", d.prebufferMs),
             leadMs = prefs.getInt("lead", d.leadMs),
-            showTitles = prefs.getBoolean("titles", d.showTitles),
+            showTitles = prefs.getBoolean("titles_v2", d.showTitles),
             listenOnPhone = prefs.getBoolean("phone", d.listenOnPhone),
             chime = prefs.getBoolean("chime", d.chime),
             micGain = prefs.getFloat("micGain", d.micGain),

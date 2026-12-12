@@ -50,7 +50,7 @@ doit rester sur le même réseau que la barre : sortez de chez vous, la radio s'
    `https://github.com/<compte>/<dépôt>/releases/latest/download/SoundBar.apk`,
    télécharger, puis autoriser l'installation depuis le navigateur quand Android le demande.
 3. Ouvrir Sound Bar : les réglages s'ouvrent d'eux-mêmes. Saisir l'adresse IP de la barre
-   (et le code), toucher **Tester**, puis **Mesurer le débit**.
+   et le mot de passe de l'API (envoyé dans l'en-tête `X-API-Token`), toucher **Tester**, puis **Mesurer le débit**.
 
 ## Réglages du son
 
@@ -59,7 +59,7 @@ doit rester sur le même réseau que la barre : sortez de chez vous, la radio s'
 | Longueur des tranches | 5 s | Plus long : moins de blancs, plus de décalage. |
 | Marge au démarrage | 2 s | Réserve contre les hoquets du Wi-Fi. |
 | Anticipation | 80 ms | Un blanc entre deux tranches : augmenter. La fin des tranches est mangée : baisser. « Mesurer le débit » donne le temps de réponse de la barre, bon point de départ. |
-| Afficher la radio et le titre | oui | Texte défilant sur la barre (accents retirés : les polices de la barre sont en ASCII). |
+| Afficher la radio et le titre | non | Texte défilant sur la barre (accents retirés : les polices de la barre sont en ASCII). Coupé par défaut : en Wi-Fi, le firmware 1.2.4 bloque toute l'API au deuxième appel d'affichage ([busybar-firmware#1103](https://github.com/busy-app/busybar-firmware/issues/1103)). |
 | Écouter aussi sur le téléphone | non | Le téléphone joue alors en avance sur la barre. |
 
 ## Compiler

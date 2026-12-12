@@ -77,7 +77,7 @@ fun SettingsScreen(store: Store, onClose: () -> Unit) {
                     token = v
                     store.updateSettings { it.copy(token = v.trim()) }
                 },
-                label = { Text("Code d'accès de l'API (si activé)") },
+                label = { Text("Mot de passe de l'API en Wi-Fi") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -134,6 +134,11 @@ fun SettingsScreen(store: Store, onClose: () -> Unit) {
             SwitchRow("Afficher la radio et le titre sur la barre", s.showTitles) { v ->
                 store.updateSettings { it.copy(showTitles = v) }
             }
+            Text(
+                "Coupé par défaut : en Wi-Fi, le firmware 1.2.4 peut bloquer toute l'API au deuxième affichage " +
+                    "(il faut alors débrancher la barre). À essayer ; si la barre ne répond plus après un titre, recouper.",
+                style = MaterialTheme.typography.bodySmall,
+            )
             SwitchRow("Écouter aussi sur le téléphone", s.listenOnPhone) { v ->
                 store.updateSettings { it.copy(listenOnPhone = v) }
             }

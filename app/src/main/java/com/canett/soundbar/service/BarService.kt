@@ -329,6 +329,7 @@ class BarService : Service() {
             if (mySession != session) return@launch
             withContext(Dispatchers.IO) {
                 try {
+                    drewOnBar = true
                     c.showText(text, 12)
                 } catch (e: Exception) {
                     Log.i(TAG, "texte refusé : ${e.message}")
@@ -336,6 +337,10 @@ class BarService : Service() {
             }
         }
     }
+
+    // L'écran n'est effacé que si l'on y a écrit : en Wi-Fi, certains firmwares
+    // (1.2.4) bloquent toute l'API au deuxième appel d'affichage.
+    @Volatile private var drewOnBar = false
 
     private fun stopSource() {
         val s = source
@@ -352,6 +357,8 @@ class BarService : Service() {
         stopSource()
         val c = client
         client = null
+        val clear = drewOnBar
+        drewOnBar = false
         if (stopBar && c != null) {
             Engine.io.launch {
                 try {
@@ -359,10 +366,12 @@ class BarService : Service() {
                 } catch (e: Exception) {
                     Log.i(TAG, "arrêt du son : ${e.message}")
                 }
-                try {
-                    c.clearDisplay()
-                } catch (e: Exception) {
-                    Log.i(TAG, "effacement : ${e.message}")
+                if (clear) {
+                    try {
+                        c.clearDisplay()
+                    } catch (e: Exception) {
+                        Log.i(TAG, "effacement : ${e.message}")
+                    }
                 }
             }
         }
