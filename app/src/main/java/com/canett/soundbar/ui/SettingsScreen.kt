@@ -94,6 +94,9 @@ fun SettingsScreen(store: Store, onClose: () -> Unit) {
                     Text("Mesurer le débit")
                 }
             }
+            OutlinedButton(onClick = { launchTask { Engine.testDisplay(ctx) } }, enabled = !busy && host.isNotBlank()) {
+                Text("Tester l'affichage")
+            }
             if (busy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
             result?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
 
@@ -135,8 +138,9 @@ fun SettingsScreen(store: Store, onClose: () -> Unit) {
                 store.updateSettings { it.copy(showTitles = v) }
             }
             Text(
-                "Coupé par défaut : en Wi-Fi, le firmware 1.2.4 peut bloquer toute l'API au deuxième affichage " +
-                    "(il faut alors débrancher la barre). À essayer ; si la barre ne répond plus après un titre, recouper.",
+                "Le nom de la radio, puis « radio - titre » quand la radio envoie ses titres (toutes ne le font pas). " +
+                    "Coupé par défaut : en Wi-Fi, le firmware 1.2.4 peut bloquer toute l'API au deuxième affichage " +
+                    "(il faut alors débrancher la barre). « Tester l'affichage » dit ce que répond la barre.",
                 style = MaterialTheme.typography.bodySmall,
             )
             SwitchRow("Écouter aussi sur le téléphone", s.listenOnPhone) { v ->

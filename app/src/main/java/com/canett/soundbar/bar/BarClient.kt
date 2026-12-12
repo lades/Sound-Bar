@@ -53,7 +53,7 @@ class BarClient(host: String, private val token: String) {
         null
     }
 
-    /** Texte défilant sur l'écran avant (polices ASCII seulement). */
+    /** Texte défilant sur l'écran avant (polices ASCII seulement) ; [seconds] = 0 : sans limite. */
     fun showText(text: String, seconds: Int) {
         val element = JSONObject()
             .put("id", "titre")
@@ -68,7 +68,7 @@ class BarClient(host: String, private val token: String) {
             .put("scroll_rate", 2400)
             .put("scroll_start_delay", 800)
             .put("display", "front")
-        if (seconds > 0) element.put("timeout", seconds)
+        element.put("timeout", seconds.coerceAtLeast(0)) // 0 : jusqu'au prochain affichage
         val body = JSONObject()
             .put("application_name", APP)
             .put("priority", 50)

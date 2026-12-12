@@ -152,6 +152,7 @@ class BarService : Service() {
         }
         val c = BarClient(settings.host, settings.token)
         client = c
+        displayErrorShown = false
         val mySession = ++session
         val st = BarStreamer(
             c, scope, settings.chunkSeconds, settings.prebufferMs.toLong(), settings.leadMs.toLong(),
@@ -287,8 +288,10 @@ class BarService : Service() {
         override fun onTitle(title: String) {
             if (mySession != session) return
             BarState.update { it.copy(detail = title) }
-            updateNotification(BarState.now.value.title, title)
-            showOnBar(title, mySession)
+            val now = BarState.now.value
+            updateNotification(now.title, title)
+            // Radio : « nom - titre » ; fichiers : le morceau seul.
+            showOnBar(if (now.mode == Mode.RADIO) "${now.title} - $title" else title, mySession)
         }
 
         override fun onProblem(message: String) {
@@ -318,7 +321,10 @@ class BarService : Service() {
         BarState.update { it.copy(status = message, error = true) }
     }
 
-    /** Montre un texte sur la barre au moment où le son correspondant y arrive. */
+    /**
+     * Montre un texte sur la barre au moment où le son correspondant y arrive.
+     * Il reste affiché jusqu'au titre suivant, et s'efface à l'arrêt.
+     */
     private fun showOnBar(text: String, mySession: Int) {
         if (!Store.get(this).settings.value.showTitles || text.isBlank()) return
         val c = client ?: return
@@ -327,16 +333,24 @@ class BarService : Service() {
         titleJob = scope.launch {
             delay(wait)
             if (mySession != session) return@launch
-            withContext(Dispatchers.IO) {
+            val error = withContext(Dispatchers.IO) {
                 try {
                     drewOnBar = true
-                    c.showText(text, 12)
+                    c.showText(text, 0)
+                    null
                 } catch (e: Exception) {
-                    Log.i(TAG, "texte refusé : ${e.message}")
+                    e.message ?: e.javaClass.simpleName
                 }
+            }
+            // Un refus de la barre se dit une fois par lecture, au lieu de rester dans le journal.
+            if (error != null && mySession == session && !displayErrorShown) {
+                displayErrorShown = true
+                BarState.say("La barre refuse l'affichage : $error")
             }
         }
     }
+
+    private var displayErrorShown = false
 
     // L'écran n'est effacé que si l'on y a écrit : en Wi-Fi, certains firmwares
     // (1.2.4) bloquent toute l'API au deuxième appel d'affichage.

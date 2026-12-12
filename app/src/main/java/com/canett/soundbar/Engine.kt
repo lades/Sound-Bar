@@ -178,6 +178,17 @@ object Engine {
         }
     }
 
+    /** Écrit « Sound Bar » sur la barre pendant 8 secondes et dit ce qu'elle a répondu. */
+    suspend fun testDisplay(ctx: Context): String = withContext(Dispatchers.IO) {
+        val c = client(ctx) ?: return@withContext "Indiquez l'adresse de la BusyBar."
+        try {
+            c.showText("Sound Bar", 8)
+            "La barre a accepté l'affichage : « Sound Bar » doit y apparaître 8 secondes."
+        } catch (e: Exception) {
+            "La barre refuse l'affichage : ${e.message}"
+        }
+    }
+
     /** Mesure le débit d'envoi vers la barre et son temps de réponse. */
     suspend fun measure(ctx: Context): String = withContext(Dispatchers.IO) {
         val c = client(ctx) ?: return@withContext "Indiquez l'adresse de la BusyBar."

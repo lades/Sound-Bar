@@ -59,7 +59,7 @@ doit rester sur le même réseau que la barre : sortez de chez vous, la radio s'
 | Longueur des tranches | 5 s | Plus long : moins de blancs, plus de décalage. |
 | Marge au démarrage | 2 s | Réserve contre les hoquets du Wi-Fi. |
 | Anticipation | 80 ms | Un blanc entre deux tranches : augmenter. La fin des tranches est mangée : baisser. « Mesurer le débit » donne le temps de réponse de la barre, bon point de départ. |
-| Afficher la radio et le titre | non | Texte défilant sur la barre (accents retirés : les polices de la barre sont en ASCII). Coupé par défaut : en Wi-Fi, le firmware 1.2.4 bloque toute l'API au deuxième appel d'affichage ([busybar-firmware#1103](https://github.com/busy-app/busybar-firmware/issues/1103)). |
+| Afficher la radio et le titre | non | Le nom de la radio, puis « radio - titre » si la radio envoie ses titres, en texte défilant qui reste jusqu'au titre suivant (accents retirés : les polices de la barre sont en ASCII). « Tester l'affichage » montre la réponse de la barre. Coupé par défaut : en Wi-Fi, le firmware 1.2.4 bloque toute l'API au deuxième appel d'affichage ([busybar-firmware#1103](https://github.com/busy-app/busybar-firmware/issues/1103)). |
 | Écouter aussi sur le téléphone | non | Le téléphone joue alors en avance sur la barre. |
 
 ## Compiler
@@ -82,7 +82,7 @@ Android 8 minimum ; la capture du son du téléphone demande Android 10.
 
 - le **blanc entre deux tranches** et la bonne valeur d'anticipation ;
 - le débit réel d'envoi vers la barre en Wi-Fi ;
-- le texte défilant (`/api/display/draw`, police `normal`, priorité 50) ;
+- le texte défilant (`/api/display/draw`, police `normal`, priorité 50 : conforme à la spécification OpenAPI 27.16 de l'API) ;
 - la capture du son du téléphone quand le volume du téléphone est baissé (selon les
   modèles, la capture peut suivre le volume) ;
 - les radios HLS (`.m3u8`) et les flux AAC+ à 22 ou 24 kHz (rééchantillonnés en 44,1 kHz).
