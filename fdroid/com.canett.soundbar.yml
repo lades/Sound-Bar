@@ -14,7 +14,7 @@ Repo: https://github.com/lades/Sound-Bar.git
 Builds:
   - versionName: 0.3.0
     versionCode: 5
-    commit: v0.3.0
+    commit: 56597b005ce5f1eb95d1ed932af4dd80439567cc
     subdir: app
     gradle:
       - yes
