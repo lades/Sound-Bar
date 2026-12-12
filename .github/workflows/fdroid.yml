@@ -22,6 +22,15 @@ jobs:
           distribution: temurin
           java-version: 17
 
+      # Sur ses serveurs, F-Droid lance la version de Gradle indiquée par le wrapper du projet
+      # (sans exécuter le wrapper lui-même) : on installe la même.
+      - name: Gradle du wrapper
+        run: echo "GRADLE_VERSION=$(sed -n 's#.*gradle-\([0-9.]*\)-bin.zip#\1#p' src/gradle/wrapper/gradle-wrapper.properties)" >> "$GITHUB_ENV"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: ${{ env.GRADLE_VERSION }}
+
       - name: Outils F-Droid
         run: |
           git clone --depth 1 https://gitlab.com/fdroid/fdroidserver.git
@@ -31,9 +40,8 @@ jobs:
         run: |
           mkdir -p fdroiddata/metadata && cd fdroiddata
           sed "s/^    commit: .*/    commit: $GITHUB_SHA/" ../src/fdroid/com.canett.soundbar.yml > metadata/com.canett.soundbar.yml
-          # gradlew-fdroid lit gradle-wrapper.properties et télécharge la même version de Gradle.
-          ls -l "$GITHUB_WORKSPACE/fdroidserver/gradlew-fdroid"
-          printf 'sdk_path: %s\ngradle: %s\n' "$ANDROID_HOME" "$GITHUB_WORKSPACE/fdroidserver/gradlew-fdroid" > config.yml
+          gradle --version
+          printf 'sdk_path: %s\ngradle: %s\n' "$ANDROID_HOME" "$(command -v gradle)" > config.yml
           chmod 600 config.yml
           set -o pipefail
           ../fdroidserver/fdroid lint com.canett.soundbar 2>&1 | tee ../fdroid.log || true
