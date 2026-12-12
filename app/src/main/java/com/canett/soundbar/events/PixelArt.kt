@@ -94,13 +94,14 @@ object Art {
         "...wwwwwwww...",
     )
 
-    /** Volutes de vapeur qui montent, au-dessus de [baseY]. */
+    /** Volutes de vapeur : une ligne qui ondule et monte, avec un trou qui grimpe avec elle. */
     private fun Pix.steam(f: Int, xs: IntArray, baseY: Int, height: Int) {
-        val wave = intArrayOf(0, 1, 0, -1)
+        val wave = intArrayOf(0, 1, 1, 0, -1, -1)
         xs.forEachIndexed { k, x0 ->
-            for (j in 0 until 3) {
-                val y = baseY - ((f + j * 2 + k) % height)
-                dot(x0 + wave[(y + k + 8) % 4], y, if (j == 0) 'W' else 'w')
+            for (j in 0 until height) {
+                if ((j + f + k * 2) % 6 == 5) continue
+                val y = baseY - j
+                dot(x0 + wave[(y + f + k * 3 + 60) % 6], y, if (j < height / 2) 'w' else 'd')
             }
         }
     }
@@ -267,16 +268,16 @@ object Art {
         if (f % 2 == 0) dot(minOf(cx, 11), cy, 'W')
     }
 
-    val away = frames(13, 8) { f ->
-        val cloud = arrayOf(".www..", "wwwwww")
-        sprite(14 - (f % 26), 12, cloud)
-        sprite(30 - ((f + 9) % 26) - 10, 2, arrayOf(".ww.", "wwww"))
-        sprite(-10 + f * 2, 5, arrayOf(
-            "W.........",
-            "WW...W....",
-            "WWWbWbWbW.",
-            ".WWWWWWWWW",
-            "....W.....",
+    val away = frames(14, 8) { f ->
+        sprite(16 - f, 12, arrayOf("..ww....", ".wwww.ww", "wwwwwwww"))
+        sprite(24 - (f * 2) % 32, 1, arrayOf(".dd.", "dddd"))
+        sprite(-12 + f * 2, 4, arrayOf(
+            "W...........",
+            "WW....WW....",
+            "WWWWWWWWWWW.",
+            "WbWbWbWbWWWW",
+            ".WWWWWWWWWW.",
+            "....WW......",
         ))
     }
 
