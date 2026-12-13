@@ -12,6 +12,13 @@ https://github.com/user-attachments/assets/02739b26-0c39-4438-91f4-f1b71547c20e
 
 *On a real BusyBar: radio, volume, messages, microphone, phone sound and animated backgrounds.*
 
+<p align="center">
+  <img src="fastlane/metadata/android/fr-FR/images/phoneScreenshots/1.jpg" width="190" alt="Radios">
+  <img src="fastlane/metadata/android/fr-FR/images/phoneScreenshots/2.jpg" width="190" alt="Messages">
+  <img src="fastlane/metadata/android/fr-FR/images/phoneScreenshots/3.jpg" width="190" alt="Micro">
+  <img src="fastlane/metadata/android/fr-FR/images/phoneScreenshots/4.jpg" width="190" alt="Musique">
+</p>
+
 ## Ce qu'elle fait
 
 | Onglet | Rôle |
@@ -158,7 +165,7 @@ Android 8 minimum ; la capture du son du téléphone demande Android 10.
 
 Le dépôt contient ce que demande F-Droid : licence libre, fiche de l'appli
 (`fastlane/metadata/android`, en anglais et en français : descriptions, icône, bannière,
-nouveautés par version), tags de version, et le fichier de compilation à proposer au dépôt
+captures d'écran, nouveautés par version), tags de version, et le fichier de compilation à proposer au dépôt
 `fdroiddata` : `fdroid/com.canett.soundbar.yml`. Le contrôle `.github/workflows/fdroid.yml`
 compile l'appli avec les outils de F-Droid à chaque envoi.
 
@@ -230,6 +237,13 @@ MIT (voir `LICENSE`).
 An Android app that turns the **BUSY Bar** into a radio: stations from all over the world,
 your favourites, the phone's music, everything the phone plays, and the microphone for
 announcements ("Dinner's ready!", after a ding-dong worthy of a small country railway station).
+
+<p align="center">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.jpg" width="190" alt="Radios">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.jpg" width="190" alt="Messages">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.jpg" width="190" alt="Microphone">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.jpg" width="190" alt="Music">
+</p>
 
 ## What it does
 
@@ -377,8 +391,8 @@ Android 8 minimum; capturing the phone's sound needs Android 10.
 ## F-Droid
 
 The repository holds what F-Droid asks for: a free licence, the app's store listing
-(`fastlane/metadata/android`, in English and French: descriptions, icon, banner, what's new
-per version), version tags, and the build file to propose to the `fdroiddata` repository:
+(`fastlane/metadata/android`, in English and French: descriptions, icon, banner,
+screenshots, what's new per version), version tags, and the build file to propose to the `fdroiddata` repository:
 `fdroid/com.canett.soundbar.yml`. The `.github/workflows/fdroid.yml` check builds the app
 with F-Droid's tools on every push.
 
