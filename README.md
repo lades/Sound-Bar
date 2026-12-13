@@ -4,6 +4,10 @@ Une appli Android qui fait de la **BUSY Bar** une radio : les radios du monde en
 vos favoris, la musique du téléphone, tout ce que joue le téléphone, et le micro pour
 les annonces (« À table ! », précédé d'un ding-dong de gare de province).
 
+https://github.com/user-attachments/assets/02739b26-0c39-4438-91f4-f1b71547c20e
+
+*Sur une vraie BusyBar : radio, volume, messages, micro, son du téléphone et fonds animés.*
+
 ## Ce qu'elle fait
 
 | Onglet | Rôle |
