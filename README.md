@@ -165,20 +165,34 @@ compile l'appli avec les outils de F-Droid à chaque envoi.
 F-Droid signe les APK de sa propre clé : une version installée depuis GitHub doit être
 désinstallée avant de passer à celle de F-Droid (et inversement).
 
-## Ce qui reste à vérifier sur l'appareil
+## Essayé sur une vraie BusyBar
 
-Écrit d'après l'API locale de la barre telle que la décrit la bibliothèque officielle
-`busylib` ; pas encore essayé sur une vraie BusyBar :
+La vidéo en tête de page (13 décembre 2026) montre, sur une vraie barre en Wi-Fi :
 
-- le **blanc entre deux tranches** et la bonne valeur d'anticipation ;
-- le débit réel d'envoi vers la barre en Wi-Fi ;
-- le texte défilant (`/api/display/draw`, police `normal`, priorité 50 : conforme à la spécification OpenAPI 27.16 de l'API) ;
+- la radio en continu, avec son nom qui défile sur l'écran ;
+- la **molette** reçue par le flux d'état : le volume monte et descend de 3 % par cran,
+  et l'indication « Volume 65 % » s'affiche sur la barre ;
+- les **fonds animés** compressés (égaliseur, plasma et ses couleurs), choisis depuis l'appli ;
+- un **message** (« Sortez les poubelles ») avec son animation, son texte et son témoin
+  lumineux ; à la fin, l'écran revient de lui-même : le titre sur un voile sombre, puis le fond ;
+- le **son du téléphone**, capturé par Android.
+
+La bande-son de la vidéo montre aussi un creux bref (10 à 30 ms) toutes les 5 secondes
+pendant la radio : c'est le passage d'une tranche à la suivante. Le réglage « Anticipation »
+sert à le combler : l'augmenter de 20 à 30 ms.
+
+## Ce qui reste à vérifier
+
+- le réglage d'anticipation qui fait disparaître ce creux ;
+- le débit réel d'envoi vers la barre (« Mesurer le débit ») ;
+- les autres fonctions de la molette (réglage et choix du fond depuis la barre), et le
+  bouton Retour ;
+- le défilement « radio - titre » pour les radios qui envoient leurs titres ;
+- la transparence du voile sous le titre : la vidéo ne permet pas de dire si le fond se
+  devine dessous ;
 - la capture du son du téléphone quand le volume du téléphone est baissé (selon les
   modèles, la capture peut suivre le volume) ;
-- les radios HLS (`.m3u8`) et les flux AAC+ à 22 ou 24 kHz (rééchantillonnés en 44,1 kHz) ;
-- les fonds animés compressés (masques et pixels « QOI » relus par un test qui reproduit
-  le décodeur du firmware, mais pas encore vus sur une vraie barre), le voile
-  semi-transparent sous le titre, et la réception de la molette en Wi-Fi.
+- les radios HLS (`.m3u8`) et les flux AAC+ à 22 ou 24 kHz (rééchantillonnés en 44,1 kHz).
 
 ## Confidentialité
 
@@ -371,21 +385,35 @@ with F-Droid's tools on every push.
 F-Droid signs APKs with its own key: a version installed from GitHub must be uninstalled
 before switching to F-Droid's (and the other way round).
 
-## Still to check on the device
+## Tried on a real BusyBar
 
-Written from the bar's local API as described by the official `busylib` library; not yet
-tried on a real BusyBar:
+The video at the top of this page (13 December 2026) shows, on a real bar over Wi-Fi:
 
-- the **gap between two chunks** and the right head-start value;
-- the real upload speed to the bar over Wi-Fi;
-- the scrolling text (`/api/display/draw`, `normal` font, priority 50: compliant with the
-  API's OpenAPI 27.16 specification);
+- the radio playing continuously, with its name scrolling across the screen;
+- the **wheel** received through the status stream: the volume goes up and down 3 % per
+  notch, and the hint "Volume 65 %" shows on the bar;
+- the compressed **animated backgrounds** (equalizer, plasma and its colours), picked in the app;
+- a **message** ("Take the bins out") with its animation, its text and its indicator
+  light; when it ends, the screen comes back by itself: the title on a dark veil, then the
+  background;
+- the **phone's sound**, captured by Android.
+
+The video's soundtrack also shows a brief dip (10 to 30 ms) every 5 seconds during the
+radio: that is the switch from one chunk to the next. The "Head start between chunks"
+setting is there to close it: raise it by 20 to 30 ms.
+
+## Still to check
+
+- the head-start value that makes this dip disappear;
+- the real upload speed to the bar ("Measure speed");
+- the wheel's other functions (setting and choice of background from the bar), and the
+  Back button;
+- "station - title" scrolling for stations that send their titles;
+- the transparency of the veil under the title: the video does not show whether the
+  background can be seen through it;
 - capturing the phone's sound when the phone's volume is turned down (depending on the
   model, the capture may follow the volume);
-- HLS stations (`.m3u8`) and AAC+ streams at 22 or 24 kHz (resampled to 44.1 kHz);
-- the compressed animated backgrounds (masks and "QOI" pixels read back by a test that
-  reproduces the firmware's decoder, but not yet seen on a real bar), the semi-transparent
-  veil under the title, and receiving the wheel over Wi-Fi.
+- HLS stations (`.m3u8`) and AAC+ streams at 22 or 24 kHz (resampled to 44.1 kHz).
 
 ## Privacy
 
